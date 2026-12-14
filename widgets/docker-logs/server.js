@@ -128,7 +128,7 @@ export default {
     const errors = shown.filter((l) => l.error).length;
     return {
       blocks: [],
-      attributes: { attention: errors > 0, errors },
+      attributes: { attention: errors > 0, errors, lines: shown.length },
       logs: { container, filtered: min > 0 || since !== null, lines: shown },
     };
   },

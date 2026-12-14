@@ -1968,12 +1968,12 @@ test('docker-logs: the last lines of the fixture, colour codes out, errors marke
     ['stderr', 'ERROR Could not reach metadata.provider.lan: timeout', true],
     ['stdout', 'Library scan of Movies finished: 1204 items', false],
   ]);
-  assert.deepEqual(out.attributes, { attention: true, errors: 1 });
+  assert.deepEqual(out.attributes, { attention: true, errors: 1, lines: 6 });
   assert.equal(out.logs.lines[0].time, undefined, 'no times unless asked');
   const timed = await run('docker-logs', { timestamps: true, lines: 2, errorPattern: 'warn|error' });
   assert.deepEqual(timed.logs.lines.map((l) => l.time), ['2026-12-14T12:00:05.000Z', '2026-12-14T12:00:06.000Z']);
-  assert.deepEqual(timed.attributes, { attention: true, errors: 1 }, 'only the shown lines count');
-  assert.deepEqual((await run('docker-logs', { lines: 1 })).attributes, { attention: false, errors: 0 });
+  assert.deepEqual(timed.attributes, { attention: true, errors: 1, lines: 2 }, 'only the shown lines count');
+  assert.deepEqual((await run('docker-logs', { lines: 1 })).attributes, { attention: false, errors: 0, lines: 1 });
   const level = async (options) => (await run('docker-logs', options)).logs.lines.map((l) => l.text);
   assert.deepEqual(await level({ level: 'warn' }), ['WARN Transcoder: no GPU found, using the CPU', 'ERROR Could not reach metadata.provider.lan: timeout']);
   assert.deepEqual(await level({ level: 'error' }), ['ERROR Could not reach metadata.provider.lan: timeout']);
@@ -2015,6 +2015,7 @@ test('docker-logs: the query, level, age and stream, a TTY container, a line ove
     assert.deepEqual(asked.at(-1).tail, '1000', 'a wider window for a level');
     assert.deepEqual(none.logs.lines, []);
     assert.equal(none.logs.filtered, true);
+    assert.equal(none.attributes.lines, 0, 'for a filter: that hides the widget while it has nothing to show');
     assert.ok(pattern('[unclosed').test('a [unclosed bracket'), 'text that is no regex matches as text');
     const day = await get({ container: 'aged', maxAge: '24h', level: 'error' });
     const sinceAsked = Number(asked.at(-1).since);

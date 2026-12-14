@@ -10,7 +10,9 @@ each line. `maxAge` shows only lines of at most that age (`30m`, `24h`, `7d`): w
 `level: error` and `maxAge: 24h` the card shows the errors of the last day.
 
 `attention` is true while one of the shown lines is marked as an error, so a service can show the
-card only when something went wrong: `filter: widget.attention == true`.
+card only when something went wrong: `filter: widget.attention == true`. `lines` is the number of
+lines shown, so the widget itself can hide while there is nothing to show, such as no errors in
+the last day: `filter: widgets.docker-logs.lines == 0` on the widget.
 
 It reads Docker through the servers in
 [docker.yaml](https://getdashboard.dev/configuration/docker.html), as a service's `container:`

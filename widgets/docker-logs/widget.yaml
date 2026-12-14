@@ -1,6 +1,6 @@
 id: docker-logs
 name: Docker logs
-version: 0.3.0
+version: 0.3.1
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
@@ -18,3 +18,4 @@ options:
 attributes:                 # public values for a service's filter: (widget.<name>)
   attention: { type: boolean }   # true while a shown line is marked as an error
   errors: { type: number }       # error lines among the ones shown
+  lines: { type: number }        # lines shown; 0 when none match level and maxAge

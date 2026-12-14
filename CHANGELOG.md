@@ -4,6 +4,12 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-14
+
+### Added
+- `docker-logs`: the filter attribute `lines`, the number of lines shown, so the widget can hide
+  while there is nothing to show: `filter: widgets.docker-logs.lines == 0` on the widget.
+
 ## [0.20.0] - 2026-12-14
 
 ### Changed
