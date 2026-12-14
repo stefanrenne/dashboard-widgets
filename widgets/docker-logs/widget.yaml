@@ -1,22 +1,20 @@
 id: docker-logs
 name: Docker logs
-version: 0.2.0
+version: 0.3.0
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
 options:
   container: { type: string, required: true }
   server: { type: string, connection: docker }   # a server of docker.yaml; default the service's server:, or the only one
-  socket: { type: string }   # instead of server: a mounted socket, e.g. /var/run/docker.sock
-  url: { type: url }         # instead of server: a Docker API or docker-socket-proxy
   lines: { type: number, default: 10 }   # lines shown, at most 100
-  filter: { type: string }   # only lines that match this text or regex, e.g. error|warn
+  level: { type: enum, values: [all, info, warn, error], default: all }   # only lines of this log level or higher; all shows every line
+  maxAge: { type: string }   # only lines of at most this age: 30m, 24h, 7d (s, m, h, d, w)
   stream: { type: enum, values: [all, stdout, stderr], default: all }   # stderr shows only the container's error output
   timestamps: { type: boolean, default: false }   # Docker's time of each line before it
   errorPattern: { type: string }   # what marks a line as an error, a regex; default error|fatal|panic|exception|critical
-  tlsCa: { type: string, secret: true }     # PEM text, with url for a Docker daemon over TLS
-  tlsCert: { type: string, secret: true }   # PEM text
-  tlsKey: { type: string, secret: true }    # PEM text
+  warnPattern: { type: string }    # what marks a warning for level, a regex; default warn|warning
+  infoPattern: { type: string }    # what marks an info line for level, a regex; default info|notice
 attributes:                 # public values for a service's filter: (widget.<name>)
   attention: { type: boolean }   # true while a shown line is marked as an error
   errors: { type: number }       # error lines among the ones shown

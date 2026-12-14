@@ -1,11 +1,13 @@
 // The last lines of one container's log from the Docker Engine API (a read-only GET call).
 // client.js draws them; error lines are marked and counted for a service's filter:.
 
-const DEFAULT_SOCKET = '/var/run/docker.sock';
 const MAX_LINES = 100;
-const SCAN = 1000; // lines read from Docker when a filter or one stream picks some of them
+const SCAN = 1000; // lines read from Docker when a level or one stream picks some of them
 const MAX_TEXT = 2000; // characters kept of one line
 const ERRORS = 'error|fatal|panic|exception|critical';
+const WARNINGS = 'warn|warning';
+const INFOS = 'info|notice';
+const LEVELS = { info: 1, warn: 2, error: 3 }; // `level`: the lowest one shown; all shows lines without a level too
 const STREAMS = { 1: 'stdout', 2: 'stderr' };
 
 /** A regex from the user's text, case-insensitive; text that is no valid regex matches as it is. */
@@ -56,34 +58,49 @@ export function clean(text) {
 }
 
 /**
- * Where Docker is: the widget's own url or socket, else the docker.yaml server the dashboard
- * filled in for `server` (`connection: docker`), else the default socket. A dashboard without
- * `connection:` passes the server's name as text instead.
+ * Where Docker is: always a docker.yaml server, which the dashboard fills in for `server`
+ * (`connection: docker`): the one named, the service's `server:` or the only one. A dashboard
+ * without `connection:` passes the server's name as text instead.
  */
 export function connection(options) {
-  const { url, socket, tlsCa, tlsCert, tlsKey, server } = options;
-  if (url) return { url: String(url), ...(tlsCa || tlsCert ? { tls: { ca: tlsCa, cert: tlsCert, key: tlsKey } } : {}) };
-  if (socket) return { socket: String(socket) };
-  if (typeof server === 'string') throw new Error(`Docker server "${server}" needs a newer dashboard; set url or socket instead`);
+  const { server } = options;
+  if (typeof server === 'string') throw new Error(`Docker server "${server}" needs a newer dashboard`);
   if (server?.url) return { url: String(server.url), ...(server.tls ? { tls: server.tls } : {}) };
   if (server?.socket) return { socket: String(server.socket) };
-  return { socket: DEFAULT_SOCKET };
+  throw new Error('No Docker server: add one to docker.yaml, or give the service or widget server:');
+}
+
+const UNITS = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 };
+
+/** `maxAge` (30m, 24h, 7d) in seconds; null when not set. */
+export function maxAge(text) {
+  if (text === undefined || text === null || text === '') return null;
+  const m = /^\s*(\d+(?:\.\d+)?)\s*([smhdw])\s*$/i.exec(String(text));
+  if (!m || Number(m[1]) <= 0) throw new Error(`maxAge "${text}" is no age such as 30m, 24h or 7d`);
+  return Number(m[1]) * UNITS[m[2].toLowerCase()];
 }
 
 export default {
   async fetch(ctx) {
-    const { container, filter, timestamps } = ctx.options;
+    const { container, timestamps } = ctx.options;
     const conn = connection(ctx.options);
     const stream = ['stdout', 'stderr'].includes(ctx.options.stream) ? ctx.options.stream : 'all';
     const count = Math.min(MAX_LINES, Math.max(1, Math.floor(Number(ctx.options.lines) || 10)));
-    const match = filter ? pattern(String(filter)) : null;
-    const isError = pattern(ctx.options.errorPattern ? String(ctx.options.errorPattern) : `\\b(${ERRORS})\\b`);
+    const min = LEVELS[ctx.options.level] ?? 0;
+    const age = maxAge(ctx.options.maxAge);
+    const since = age === null ? null : Date.now() / 1000 - age; // seconds, as Docker's since
+    const rule = (option, words) => pattern(ctx.options[option] ? String(ctx.options[option]) : `\\b(${words})\\b`);
+    const isError = rule('errorPattern', ERRORS);
+    const isWarn = rule('warnPattern', WARNINGS);
+    const isInfo = rule('infoPattern', INFOS);
+    const levelOf = (text) => (isError.test(text) ? 3 : isWarn.test(text) ? 2 : isInfo.test(text) ? 1 : 0);
 
     const query = new URLSearchParams({
       stdout: String(stream !== 'stderr'),
       stderr: String(stream !== 'stdout'),
       timestamps: 'true',
-      tail: String(match || stream !== 'all' ? SCAN : count),
+      tail: String(min || stream !== 'all' ? SCAN : count),
+      ...(since === null ? {} : { since: String(Math.floor(since)) }),
     });
     const path = `/containers/${encodeURIComponent(container)}/logs?${query}`;
     // under url, so a proxy under a path (http://proxy.lan/docker) works too
@@ -98,10 +115,13 @@ export default {
       if (stream !== 'all' && raw.stream !== stream) continue;
       const stamp = /^(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d)) ?/.exec(raw.text);
       const text = clean(stamp ? raw.text.slice(stamp[0].length) : raw.text);
-      if (match && !match.test(text)) continue;
+      // Docker already leaves out older lines; checked here too, against the line's own time
+      if (since !== null && stamp && Date.parse(stamp[1]) < since * 1000) continue;
+      const level = levelOf(text);
+      if (level < min) continue;
       const line = { stream: raw.stream, text };
       if (timestamps && stamp && !Number.isNaN(Date.parse(stamp[1]))) line.time = new Date(stamp[1]).toISOString();
-      if (isError.test(text)) line.error = true;
+      if (level === 3) line.error = true;
       lines.push(line);
     }
     const shown = lines.slice(-count);
@@ -109,7 +129,7 @@ export default {
     return {
       blocks: [],
       attributes: { attention: errors > 0, errors },
-      logs: { container, filtered: Boolean(match), lines: shown },
+      logs: { container, filtered: min > 0 || since !== null, lines: shown },
     };
   },
 };

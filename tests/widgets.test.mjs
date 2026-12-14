@@ -63,6 +63,8 @@ test('every folder is a valid package: manifest, i18n in all languages, only nod
     for (const [name, def] of Object.entries(m.options)) {
       if (/key|password|token/i.test(name)) assert.equal(def.secret, true, `${id}.${name} must be secret`);
     }
+    // a widget's filter: is the dashboard's (hide the widget); an option of that name would take it over
+    assert.equal(m.options.filter, undefined, `${id}: no option named filter (rule 15)`);
     const i18n = JSON.parse(fs.readFileSync(path.join(WIDGETS, id, 'i18n.json'), 'utf8'));
     const keys = Object.keys(i18n.en).sort();
     for (const lang of LANGS) assert.deepEqual(Object.keys(i18n[lang]).sort(), keys, `${id} ${lang}`);
@@ -1972,10 +1974,17 @@ test('docker-logs: the last lines of the fixture, colour codes out, errors marke
   assert.deepEqual(timed.logs.lines.map((l) => l.time), ['2026-12-14T12:00:05.000Z', '2026-12-14T12:00:06.000Z']);
   assert.deepEqual(timed.attributes, { attention: true, errors: 1 }, 'only the shown lines count');
   assert.deepEqual((await run('docker-logs', { lines: 1 })).attributes, { attention: false, errors: 0 });
+  const level = async (options) => (await run('docker-logs', options)).logs.lines.map((l) => l.text);
+  assert.deepEqual(await level({ level: 'warn' }), ['WARN Transcoder: no GPU found, using the CPU', 'ERROR Could not reach metadata.provider.lan: timeout']);
+  assert.deepEqual(await level({ level: 'error' }), ['ERROR Could not reach metadata.provider.lan: timeout']);
+  assert.deepEqual(await level({ level: 'info' }), ['INFO Database opened', 'WARN Transcoder: no GPU found, using the CPU', 'ERROR Could not reach metadata.provider.lan: timeout'], 'lines without a level only under all');
+  assert.equal((await level({ level: 'all' })).length, 6);
+  assert.deepEqual(await level({ level: 'warn', warnPattern: 'gpu', errorPattern: 'nothing' }), ['WARN Transcoder: no GPU found, using the CPU'], 'own rules per level');
+  assert.equal((await run('docker-logs', { level: 'warn' })).logs.filtered, true);
 });
 
-test('docker-logs: the query, filter and stream, a TTY container, a line over two frames, not found', async () => {
-  const { default: logs, demux, pattern } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
+test('docker-logs: the query, level, age and stream, a TTY container, a line over two frames, not found', async () => {
+  const { default: logs, demux, pattern, maxAge } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
   const { dockerFrame } = await import('../scripts/mock-homelab.mjs');
   const http = await import('node:http');
   const asked = [];
@@ -1983,6 +1992,8 @@ test('docker-logs: the query, filter and stream, a TTY container, a line over tw
     const u = new URL(req.url, 'http://x');
     asked.push(Object.fromEntries(u.searchParams));
     if (u.pathname === '/containers/tty/logs') return res.end('2026-12-14T10:00:00Z plain text\r\n2026-12-14T10:00:01Z fatal: gone\n');
+    // lines of 3 days, 2 hours and 1 minute ago; this server ignores since, so the widget checks too
+    if (u.pathname === '/containers/aged/logs') return res.end([[3 * 86400, 'ERROR old'], [7200, 'ERROR recent'], [60, 'INFO new']].map(([s, t]) => `${new Date(Date.now() - s * 1000).toISOString()} ${t}\n`).join(''));
     if (u.pathname !== '/containers/app/logs') { res.statusCode = 404; return res.end('{}'); }
     res.end(Buffer.concat([
       dockerFrame('stdout', '2026-12-14T10:00:00Z GET /health 200\n2026-12-14T10:00:01Z GET /api 5'),
@@ -1992,7 +2003,7 @@ test('docker-logs: the query, filter and stream, a TTY container, a line over tw
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${srv.address().port}`;
-  const get = (options) => logs.fetch({ options: { url, ...options }, fetch: (p, init) => fetch(new URL(p, url), init), signal: new AbortController().signal, cache: new Map(), log: silent });
+  const get = (options) => logs.fetch({ options: { server: { name: 'test', url }, ...options }, fetch: (p, init) => fetch(new URL(p, url), init), signal: new AbortController().signal, cache: new Map(), log: silent });
   try {
     const all = await get({ container: 'app', lines: 5 });
     assert.deepEqual(asked.at(-1), { stdout: 'true', stderr: 'true', timestamps: 'true', tail: '5' });
@@ -2000,11 +2011,23 @@ test('docker-logs: the query, filter and stream, a TTY container, a line over tw
     const err = await get({ container: 'app', stream: 'stderr' });
     assert.deepEqual(asked.at(-1), { stdout: 'false', stderr: 'true', timestamps: 'true', tail: '1000' }, 'a wider window when lines are picked');
     assert.deepEqual(err.logs.lines.map((l) => l.text), ['disk almost full']);
-    const some = await get({ container: 'app', filter: 'get /api' });
-    assert.deepEqual(some.logs.lines.map((l) => l.text), ['GET /api 500 in 3 ms']);
-    assert.equal(some.logs.filtered, true);
-    assert.deepEqual((await get({ container: 'app', filter: 'nothing like it' })).logs.lines, []);
+    const none = await get({ container: 'app', level: 'error' });
+    assert.deepEqual(asked.at(-1).tail, '1000', 'a wider window for a level');
+    assert.deepEqual(none.logs.lines, []);
+    assert.equal(none.logs.filtered, true);
     assert.ok(pattern('[unclosed').test('a [unclosed bracket'), 'text that is no regex matches as text');
+    const day = await get({ container: 'aged', maxAge: '24h', level: 'error' });
+    const sinceAsked = Number(asked.at(-1).since);
+    assert.ok(Math.abs(sinceAsked - (Date.now() / 1000 - 86400)) < 5, 'Docker is asked for the last 24 hours');
+    assert.deepEqual(day.logs.lines.map((l) => l.text), ['ERROR recent'], 'errors of the last 24 hours only');
+    assert.equal(day.logs.filtered, true);
+    assert.deepEqual((await get({ container: 'aged', maxAge: '30m' })).logs.lines.map((l) => l.text), ['INFO new']);
+    assert.equal((await get({ container: 'aged' })).logs.lines.length, 3);
+    assert.equal(asked.at(-1).since, undefined, 'no since without maxAge');
+    assert.deepEqual(['90s', '30m', '24h', '7d', '1w', ' 1.5 H '].map(maxAge), [90, 1800, 86400, 604800, 604800, 5400]);
+    assert.equal(maxAge(undefined), null);
+    for (const bad of ['24', 'a day', '0h', '-1h']) assert.throws(() => maxAge(bad), /is no age such as 30m, 24h or 7d/, bad);
+    await assert.rejects(get({ container: 'aged', maxAge: 'soon' }), /maxAge "soon"/);
     const tty = await get({ container: 'tty' });
     assert.deepEqual(tty.logs.lines.map((l) => [l.stream, l.text, l.error ?? false]), [['stdout', 'plain text', false], ['stdout', 'fatal: gone', true]]);
     await assert.rejects(get({ container: 'nope' }), /Docker has no container "nope"/);
@@ -2048,16 +2071,15 @@ test('docker-logs client: monospace lines with times, errors marked for eyes and
   assert.equal(root.querySelector('li').textContent, 'back');
 });
 
-test('docker-logs: where Docker is, from its own url or socket, the docker.yaml server or the default socket', async () => {
+test('docker-logs: Docker is always a docker.yaml server', async () => {
   const { connection } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
   const green = { name: 'green', socket: '/run/docker.sock' };
   const nas = { name: 'nas', url: 'https://nas.lan:2376', tls: { ca: 'C', cert: 'P', key: 'K' } };
   assert.deepEqual(connection({ server: green }), { socket: '/run/docker.sock' });
   assert.deepEqual(connection({ server: nas }), { url: 'https://nas.lan:2376', tls: { ca: 'C', cert: 'P', key: 'K' } });
-  assert.deepEqual(connection({ url: 'http://proxy.lan:2375', server: green }), { url: 'http://proxy.lan:2375' }, 'its own url wins');
-  assert.deepEqual(connection({ socket: '/var/run/other.sock', server: nas }), { socket: '/var/run/other.sock' });
-  assert.deepEqual(connection({}), { socket: '/var/run/docker.sock' });
-  assert.throws(() => connection({ server: 'green' }), /Docker server "green" needs a newer dashboard; set url or socket instead/, 'a dashboard without connection: passes the name');
+  assert.deepEqual(connection({ url: 'http://proxy.lan:2375', socket: '/x.sock', server: green }), { socket: '/run/docker.sock' }, 'no url or socket of its own');
+  assert.throws(() => connection({}), /No Docker server: add one to docker.yaml/, 'no default socket');
+  assert.throws(() => connection({ server: 'green' }), /Docker server "green" needs a newer dashboard/, 'a dashboard without connection: passes the name');
   // the logs come over the server the dashboard filled in
   const out = await run('docker-logs', { url: undefined, server: { name: 'mock', url: `${mock.url}/docker-logs` } });
   assert.equal(out.logs.lines.length, 6);

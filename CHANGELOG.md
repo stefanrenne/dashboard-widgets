@@ -4,6 +4,17 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-14
+
+### Changed
+- `docker-logs`: the `filter` option is replaced by `level` (`all`, `info`, `warn`, `error`): only
+  the lines of that log level or higher, with `warnPattern` and `infoPattern` next to
+  `errorPattern`. A widget's `filter:` is now the dashboard's again: it hides the widget.
+- `docker-logs`: `maxAge` (`30m`, `24h`, `7d`) shows only lines of at most that age, such as the
+  errors of the last day with `level: error`.
+- `docker-logs`: Docker is always a server of docker.yaml; the `url`, `socket`, `tlsCa`, `tlsCert`
+  and `tlsKey` options are gone, and there is no default socket any more.
+
 ## [0.19.0] - 2026-12-14
 
 ### Changed
