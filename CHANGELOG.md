@@ -4,11 +4,13 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-14
+
 ### Changed
 - `docker-logs`: reaches Docker through the servers in docker.yaml, as a service's `container:`
   does: the service's `server:` or the only server, or `server: <name>` in the widget; `url` and
   `socket` stay for a Docker elsewhere. Needs a dashboard with `connection: docker` in its widget
-  API (the release after 0.28.0); an older one uses the default socket, or says so for `server:`.
+  API (0.29.0 or newer); an older one uses the default socket, or says so for `server:`.
 
 ### Fixed
 - `docker-logs`: a failed refresh (a wrong `url`, a container Docker does not know) shows its
