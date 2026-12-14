@@ -4,6 +4,11 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Added
+- `docker-logs`: the last lines of one container's log in a small panel, newest at the bottom,
+  with error lines marked (`attention` and `errors` for a service's `filter:`); options to
+  filter on a text or regex, show only stderr and show Docker's timestamps.
+
 ### Changed
 - The widgets part of the documentation site (getdashboard.dev/widgets/) is published from here,
   with its own releases and version menu: its home page and the catalogue of widget packages by

@@ -93,7 +93,7 @@ test('every label, string value and row state has a translation', async () => {
 // row texts and client.js messages have the full card width
 const ROW_TEXTS = new Set(['noLocation', 'locating', 'unknownSymbol', 'previousMonth', 'nextMonth', 'today', 'noEvents', 'inCinemas', 'physicalRelease', 'digitalRelease', 'notAnswered', 'moreItems', 'noActiveStreams', 'downloading', 'queued', 'paused', 'completed', 'delay', 'failed', 'failedPending',
   'warning', 'importPending', 'importBlocked', 'importing', 'imported', 'downloadClientUnavailable', 'noItems', 'placeholderFilter',
-  'updateFirmware', 'updateStarted', 'wrongPassword', 'passwordNeeded']);
+  'updateFirmware', 'updateStarted', 'wrongPassword', 'passwordNeeded', 'noLines', 'noMatches', 'logsOf']);
 const BLOCK_LABELS = { radarr: ['wanted', 'missing', 'queued', 'movies'], sonarr: ['wanted', 'queued', 'series'] };
 
 test('block labels fit a narrow block: no abbreviations, words of 12 letters or less, 24 in all', () => {
@@ -1953,4 +1953,88 @@ test('raw values behind formatted blocks: uptimes, sizes, rates and times left',
     for (const name of names) assert.ok(typeof a[name] === 'number' && a[name] >= 0, `${id} ${name}: ${a[name]}`);
   }
   assert.equal((await attrs('uptimerobot')).uptimeHours, 99);
+});
+
+test('docker-logs: the last lines of the fixture, colour codes out, errors marked and counted', async () => {
+  const out = await run('docker-logs');
+  assert.deepEqual(out.blocks, []);
+  assert.deepEqual(out.logs.lines.map((l) => [l.stream, l.text, l.error ?? false]), [
+    ['stdout', 'Starting Plex Media Server', false],
+    ['stdout', 'INFO Database opened', false],
+    ['stderr', 'WARN Transcoder: no GPU found, using the CPU', false],
+    ['stdout', 'Library scan of Movies started', false],
+    ['stderr', 'ERROR Could not reach metadata.provider.lan: timeout', true],
+    ['stdout', 'Library scan of Movies finished: 1204 items', false],
+  ]);
+  assert.deepEqual(out.attributes, { attention: true, errors: 1 });
+  assert.equal(out.logs.lines[0].time, undefined, 'no times unless asked');
+  const timed = await run('docker-logs', { timestamps: true, lines: 2, errorPattern: 'warn|error' });
+  assert.deepEqual(timed.logs.lines.map((l) => l.time), ['2026-12-14T12:00:05.000Z', '2026-12-14T12:00:06.000Z']);
+  assert.deepEqual(timed.attributes, { attention: true, errors: 1 }, 'only the shown lines count');
+  assert.deepEqual((await run('docker-logs', { lines: 1 })).attributes, { attention: false, errors: 0 });
+});
+
+test('docker-logs: the query, filter and stream, a TTY container, a line over two frames, not found', async () => {
+  const { default: logs, demux, pattern } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
+  const { dockerFrame } = await import('../scripts/mock-homelab.mjs');
+  const http = await import('node:http');
+  const asked = [];
+  const srv = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    asked.push(Object.fromEntries(u.searchParams));
+    if (u.pathname === '/containers/tty/logs') return res.end('2026-12-14T10:00:00Z plain text\r\n2026-12-14T10:00:01Z fatal: gone\n');
+    if (u.pathname !== '/containers/app/logs') { res.statusCode = 404; return res.end('{}'); }
+    res.end(Buffer.concat([
+      dockerFrame('stdout', '2026-12-14T10:00:00Z GET /health 200\n2026-12-14T10:00:01Z GET /api 5'),
+      dockerFrame('stderr', '2026-12-14T10:00:01Z disk almost full\n'),
+      dockerFrame('stdout', '00 in 3 ms\n'),
+    ]));
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  const get = (options) => logs.fetch({ options: { url, ...options }, fetch: (p, init) => fetch(new URL(p, url), init), signal: new AbortController().signal, cache: new Map(), log: silent });
+  try {
+    const all = await get({ container: 'app', lines: 5 });
+    assert.deepEqual(asked.at(-1), { stdout: 'true', stderr: 'true', timestamps: 'true', tail: '5' });
+    assert.deepEqual(all.logs.lines.map((l) => l.text), ['GET /health 200', 'disk almost full', 'GET /api 500 in 3 ms'], 'a line is put together per stream');
+    const err = await get({ container: 'app', stream: 'stderr' });
+    assert.deepEqual(asked.at(-1), { stdout: 'false', stderr: 'true', timestamps: 'true', tail: '1000' }, 'a wider window when lines are picked');
+    assert.deepEqual(err.logs.lines.map((l) => l.text), ['disk almost full']);
+    const some = await get({ container: 'app', filter: 'get /api' });
+    assert.deepEqual(some.logs.lines.map((l) => l.text), ['GET /api 500 in 3 ms']);
+    assert.equal(some.logs.filtered, true);
+    assert.deepEqual((await get({ container: 'app', filter: 'nothing like it' })).logs.lines, []);
+    assert.ok(pattern('[unclosed').test('a [unclosed bracket'), 'text that is no regex matches as text');
+    const tty = await get({ container: 'tty' });
+    assert.deepEqual(tty.logs.lines.map((l) => [l.stream, l.text, l.error ?? false]), [['stdout', 'plain text', false], ['stdout', 'fatal: gone', true]]);
+    await assert.rejects(get({ container: 'nope' }), /Docker has no container "nope"/);
+    assert.deepEqual(demux(Buffer.alloc(0)), []);
+  } finally {
+    srv.close();
+  }
+});
+
+test('docker-logs client: monospace lines with times, errors marked for eyes and ears, empty states', async () => {
+  const { el } = await renderClient('docker-logs');
+  el.t = (k) => ({ error: 'Error', logsOf: 'Logs of {container}', noLines: 'No log lines', noMatches: 'No matching lines' })[k] ?? k;
+  el.data = { blocks: [], logs: { container: 'plex', filtered: false, lines: [
+    { stream: 'stdout', text: 'Started', time: '2026-12-14T12:00:01.000Z' },
+    { stream: 'stderr', text: '<b>ERROR</b> timeout', time: '2026-12-14T12:00:05.000Z', error: true },
+  ] } };
+  const root = el.shadowRoot;
+  const list = root.querySelector('ol.log');
+  assert.equal(list.getAttribute('aria-label'), 'Logs of plex');
+  assert.equal(list.tabIndex, 0);
+  const items = [...list.querySelectorAll('li')];
+  assert.equal(items.length, 2);
+  assert.equal(items[0].querySelector('time').dateTime, '2026-12-14T12:00:01.000Z');
+  assert.ok(items[1].classList.contains('error'));
+  assert.equal(items[1].querySelector('.mark').getAttribute('aria-hidden'), 'true');
+  assert.equal(items[1].querySelector('.sr').textContent, 'Error: ');
+  assert.equal(items[1].querySelector('b'), null, 'text, never HTML');
+  assert.ok(items[1].textContent.endsWith('<b>ERROR</b> timeout'));
+  el.data = { blocks: [], logs: { container: 'plex', filtered: true, lines: [] } };
+  assert.equal(root.querySelector('.empty').textContent, 'No matching lines');
+  el.data = { blocks: [], logs: { container: 'plex', filtered: false, lines: [] } };
+  assert.equal(root.querySelector('.empty').textContent, 'No log lines');
 });

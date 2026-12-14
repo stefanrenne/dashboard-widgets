@@ -1,0 +1,14 @@
+{
+  "routes": {
+    "GET /containers/plex/logs": {
+      "_frames": [
+        ["stdout", "2026-12-14T12:00:01.000000000Z Starting Plex Media Server"],
+        ["stdout", "2026-12-14T12:00:02.000000000Z \u001b[32mINFO\u001b[0m Database opened"],
+        ["stderr", "2026-12-14T12:00:03.000000000Z WARN Transcoder: no GPU found, using the CPU"],
+        ["stdout", "2026-12-14T12:00:04.000000000Z Library scan of Movies started"],
+        ["stderr", "2026-12-14T12:00:05.000000000Z ERROR Could not reach metadata.provider.lan: timeout"],
+        ["stdout", "2026-12-14T12:00:06.000000000Z Library scan of Movies finished: 1204 items"]
+      ]
+    }
+  }
+}

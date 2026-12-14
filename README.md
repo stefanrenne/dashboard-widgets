@@ -47,6 +47,7 @@ Every widget has its own page with setup, fields and options on the
 | `diskstation` | uptime, volume free, CPU, memory (Synology) | `url`, `username`, `password`, `volume`, `insecure` |
 | `dispatcharr` | channels, active streams; streams per row with `enableActiveStreams` | `url`, `username`, `password` |
 | `docker` | state, CPU and memory of one container; behind a service's `container:` | `container`, `socket` or `url`, `swarm`, `tlsCa`, `tlsCert`, `tlsKey` |
+| `docker-logs` | the last lines of one container's log, errors marked | `container`, `socket` or `url`, `lines`, `filter`, `stream`, `timestamps`, `errorPattern` |
 | `dockhand` | containers, CPU, memory; more via `fields` | `url`, `environment`, `username`/`password` or `key` |
 | `downloadstation` | leech, download rate, seed, upload rate (Synology) | `url`, `username`, `password` |
 | `duplicati` | backup jobs, last and next run, warnings and errors | `url`, `password` |

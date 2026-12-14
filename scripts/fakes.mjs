@@ -267,6 +267,7 @@ export function exampleOptions({ mockUrl, fakes }) {
     'custom-api': { mappings: [] },
     button: { text: 'Pull', command: 'true' },
     get docker() { return { url: dockerd.url, container: 'plex' }; },
+    'docker-logs': { container: 'plex' },
     proxmoxvm: { node: 'pve', vmid: '101', token: 'api@pam!dash', secret: 's3cret' },
     'kubernetes-pods': { namespace: 'media', app: 'jellyfin' },
     ping: { host: '127.0.0.1' },

@@ -19,6 +19,15 @@ export function loadFixtures(dir = path.join(ROOT, 'widgets')) {
 }
 
 /** Starts the mock; `requests` records every request (method, path, query, headers, body). */
+/** One frame of Docker's multiplexed log stream: stream 1 stdout or 2 stderr, three zero bytes, the length. */
+export function dockerFrame(stream, text) {
+  const body = Buffer.from(text, 'utf8');
+  const head = Buffer.alloc(8);
+  head[0] = stream === 'stderr' ? 2 : 1;
+  head.writeUInt32BE(body.length, 4);
+  return Buffer.concat([head, body]);
+}
+
 export async function startMock({ port = 0, fixtures = loadFixtures() } = {}) {
   const requests = [];
   const server = http.createServer((req, res) => {
@@ -37,6 +46,11 @@ export async function startMock({ port = 0, fixtures = loadFixtures() } = {}) {
       }
       // { "_headers": {...}, "_body": ... } answers with headers too (e.g. Gitea's X-Total-Count);
       // "_text" instead of "_body" answers plain text (e.g. Prometheus metrics)
+      // "_frames": [[stream, line], ...] answers a log as Docker multiplexes it (docker-logs)
+      if (answer && typeof answer === 'object' && Array.isArray(answer._frames)) {
+        res.setHeader('content-type', 'application/vnd.docker.multiplexed-stream');
+        return res.end(Buffer.concat(answer._frames.map(([stream, line]) => dockerFrame(stream, `${line}\n`))));
+      }
       if (answer && typeof answer === 'object' && '_headers' in answer) {
         for (const [k, v] of Object.entries(answer._headers)) res.setHeader(k, v);
         return res.end(typeof answer._text === 'string' ? answer._text : JSON.stringify(answer._body ?? null));

@@ -1,0 +1,100 @@
+// The last lines of one container's log from the Docker Engine API (a read-only GET call).
+// client.js draws them; error lines are marked and counted for a service's filter:.
+
+const DEFAULT_SOCKET = '/var/run/docker.sock';
+const MAX_LINES = 100;
+const SCAN = 1000; // lines read from Docker when a filter or one stream picks some of them
+const MAX_TEXT = 2000; // characters kept of one line
+const ERRORS = 'error|fatal|panic|exception|critical';
+const STREAMS = { 1: 'stdout', 2: 'stderr' };
+
+/** A regex from the user's text, case-insensitive; text that is no valid regex matches as it is. */
+export function pattern(text) {
+  try {
+    return new RegExp(text, 'i');
+  } catch {
+    return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+}
+
+/**
+ * Docker's log answer as `[{ stream, text }]`. Without a TTY it is multiplexed: frames of an
+ * 8-byte header (stream 1 stdout or 2 stderr, three zero bytes, a big-endian length) and their
+ * bytes; a container with a TTY sends plain text (all stdout). A line may span frames.
+ */
+export function demux(buf) {
+  const framed = buf.length >= 8 && buf[0] <= 2 && buf[1] === 0 && buf[2] === 0 && buf[3] === 0;
+  if (!framed) return split([{ stream: 'stdout', text: buf.toString('utf8') }]);
+  const parts = [];
+  for (let i = 0; i + 8 <= buf.length;) {
+    const size = buf.readUInt32BE(i + 4);
+    parts.push({ stream: STREAMS[buf[i]] ?? 'stdout', text: buf.subarray(i + 8, i + 8 + size).toString('utf8') });
+    i += 8 + size;
+  }
+  return split(parts);
+}
+
+function split(parts) {
+  const lines = [];
+  const open = {}; // the unfinished line of each stream
+  for (const { stream, text } of parts) {
+    const pieces = ((open[stream] ?? '') + text).split('\n');
+    open[stream] = pieces.pop();
+    for (const p of pieces) lines.push({ stream, text: p });
+  }
+  for (const [stream, text] of Object.entries(open)) if (text) lines.push({ stream, text });
+  return lines;
+}
+
+/** Colour codes and other control characters out, a trailing \r too; tabs stay. */
+export function clean(text) {
+  return text
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+    .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '')
+    .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '')
+    .slice(0, MAX_TEXT);
+}
+
+export default {
+  async fetch(ctx) {
+    const { container, url, tlsCa, tlsCert, tlsKey, filter, timestamps } = ctx.options;
+    const stream = ['stdout', 'stderr'].includes(ctx.options.stream) ? ctx.options.stream : 'all';
+    const count = Math.min(MAX_LINES, Math.max(1, Math.floor(Number(ctx.options.lines) || 10)));
+    const match = filter ? pattern(String(filter)) : null;
+    const isError = pattern(ctx.options.errorPattern ? String(ctx.options.errorPattern) : `\\b(${ERRORS})\\b`);
+
+    const query = new URLSearchParams({
+      stdout: String(stream !== 'stderr'),
+      stderr: String(stream !== 'stdout'),
+      timestamps: 'true',
+      tail: String(match || stream !== 'all' ? SCAN : count),
+    });
+    const path = `/containers/${encodeURIComponent(container)}/logs?${query}`;
+    const tls = tlsCa || tlsCert ? { tls: { ca: tlsCa, cert: tlsCert, key: tlsKey } } : {};
+    // under url, so a proxy under a path (http://proxy.lan/docker) works too
+    const res = url
+      ? await ctx.fetch(`${String(url).replace(/\/+$/, '')}${path}`, tls)
+      : await ctx.fetch(path, { socketPath: ctx.options.socket || DEFAULT_SOCKET });
+    if (res.status === 404) throw new Error(`Docker has no container "${container}"`);
+    if (!res.ok) throw new Error(`Docker API answered ${res.status}`);
+
+    const lines = [];
+    for (const raw of demux(Buffer.from(await res.arrayBuffer()))) {
+      if (stream !== 'all' && raw.stream !== stream) continue;
+      const stamp = /^(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d)) ?/.exec(raw.text);
+      const text = clean(stamp ? raw.text.slice(stamp[0].length) : raw.text);
+      if (match && !match.test(text)) continue;
+      const line = { stream: raw.stream, text };
+      if (timestamps && stamp && !Number.isNaN(Date.parse(stamp[1]))) line.time = new Date(stamp[1]).toISOString();
+      if (isError.test(text)) line.error = true;
+      lines.push(line);
+    }
+    const shown = lines.slice(-count);
+    const errors = shown.filter((l) => l.error).length;
+    return {
+      blocks: [],
+      attributes: { attention: errors > 0, errors },
+      logs: { container, filtered: Boolean(match), lines: shown },
+    };
+  },
+};

@@ -1,0 +1,19 @@
+{
+  "en": { "noLines": "No log lines", "noMatches": "No matching lines", "error": "Error", "logsOf": "Logs of {container}" },
+  "nl": { "noLines": "Geen logregels", "noMatches": "Geen overeenkomende regels", "error": "Fout", "logsOf": "Logs van {container}" },
+  "fr": { "noLines": "Aucune ligne de journal", "noMatches": "Aucune ligne correspondante", "error": "Erreur", "logsOf": "Journaux de {container}" },
+  "de": { "noLines": "Keine Logzeilen", "noMatches": "Keine passenden Zeilen", "error": "Fehler", "logsOf": "Logs von {container}" },
+  "es": { "noLines": "No hay líneas de registro", "noMatches": "Ninguna línea coincide", "error": "Error", "logsOf": "Registros de {container}" },
+  "ca": { "noLines": "No hi ha línies de registre", "noMatches": "Cap línia coincideix", "error": "Error", "logsOf": "Registres de {container}" },
+  "he": { "noLines": "אין שורות יומן", "noMatches": "אין שורות תואמות", "error": "שגיאה", "logsOf": "יומנים של {container}" },
+  "hr": { "noLines": "Nema redaka zapisa", "noMatches": "Nema odgovarajućih redaka", "error": "Greška", "logsOf": "Zapisi za {container}" },
+  "hu": { "noLines": "Nincsenek naplósorok", "noMatches": "Nincs egyező sor", "error": "Hiba", "logsOf": "{container} naplója" },
+  "it": { "noLines": "Nessuna riga di log", "noMatches": "Nessuna riga corrispondente", "error": "Errore", "logsOf": "Log di {container}" },
+  "nb-NO": { "noLines": "Ingen logglinjer", "noMatches": "Ingen samsvarende linjer", "error": "Feil", "logsOf": "Logger for {container}" },
+  "pt": { "noLines": "Sem linhas de registo", "noMatches": "Nenhuma linha corresponde", "error": "Erro", "logsOf": "Registos de {container}" },
+  "ru": { "noLines": "Нет строк журнала", "noMatches": "Нет подходящих строк", "error": "Ошибка", "logsOf": "Журнал {container}" },
+  "sv": { "noLines": "Inga loggrader", "noMatches": "Inga matchande rader", "error": "Fel", "logsOf": "Loggar för {container}" },
+  "vi": { "noLines": "Không có dòng nhật ký", "noMatches": "Không có dòng nào khớp", "error": "Lỗi", "logsOf": "Nhật ký của {container}" },
+  "zh-Hans": { "noLines": "没有日志行", "noMatches": "没有匹配的行", "error": "错误", "logsOf": "{container} 的日志" },
+  "zh-Hant": { "noLines": "沒有日誌行", "noMatches": "沒有相符的行", "error": "錯誤", "logsOf": "{container} 的日誌" }
+}
