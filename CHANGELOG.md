@@ -4,6 +4,12 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Changed
+- `docker-logs`: reaches Docker through the servers in docker.yaml, as a service's `container:`
+  does: the service's `server:` or the only server, or `server: <name>` in the widget; `url` and
+  `socket` stay for a Docker elsewhere. Needs a dashboard with `connection: docker` in its widget
+  API (the release after 0.28.0); an older one uses the default socket, or says so for `server:`.
+
 ### Fixed
 - `docker-logs`: a failed refresh (a wrong `url`, a container Docker does not know) shows its
   message on the card; the card stayed empty.

@@ -4,7 +4,8 @@
 // its connection from proxmox.yaml) or a header widget (widgets.yaml). `provider:` takes settings.yaml's providers as the dashboard
 // does (a map fills the options it names, a text the first unset secret option), option defaults
 // apply, every
-// {{DASHBOARD_VAR_*}} becomes test-key, and every url option (given or by default) the mock's /<id>.
+// {{DASHBOARD_VAR_*}} becomes test-key, and every url option (given or by default) and docker.yaml
+// server (`connection: docker`) the mock's /<id>.
 // Used by tests/widgets.test.mjs, so every example on the docs site is known to run.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,6 +94,8 @@ export function readmeExample(id, mockUrl) {
     for (const [k, def] of Object.entries(schema)) {
       if (out[k] === undefined && def?.default !== undefined) out[k] = def.default;
       if (def?.type === 'url' && out[k] !== undefined) out[k] = `${mockUrl}/${id}`;
+      // connection: docker gets a docker.yaml server (the one named or the service's), here the mock
+      if (def?.connection === 'docker' && !out.url && !out.socket) out[k] = { name: String(out[k] ?? 'local'), url: `${mockUrl}/${id}` };
     }
     return out;
   }

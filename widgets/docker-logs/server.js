@@ -55,9 +55,25 @@ export function clean(text) {
     .slice(0, MAX_TEXT);
 }
 
+/**
+ * Where Docker is: the widget's own url or socket, else the docker.yaml server the dashboard
+ * filled in for `server` (`connection: docker`), else the default socket. A dashboard without
+ * `connection:` passes the server's name as text instead.
+ */
+export function connection(options) {
+  const { url, socket, tlsCa, tlsCert, tlsKey, server } = options;
+  if (url) return { url: String(url), ...(tlsCa || tlsCert ? { tls: { ca: tlsCa, cert: tlsCert, key: tlsKey } } : {}) };
+  if (socket) return { socket: String(socket) };
+  if (typeof server === 'string') throw new Error(`Docker server "${server}" needs a newer dashboard; set url or socket instead`);
+  if (server?.url) return { url: String(server.url), ...(server.tls ? { tls: server.tls } : {}) };
+  if (server?.socket) return { socket: String(server.socket) };
+  return { socket: DEFAULT_SOCKET };
+}
+
 export default {
   async fetch(ctx) {
-    const { container, url, tlsCa, tlsCert, tlsKey, filter, timestamps } = ctx.options;
+    const { container, filter, timestamps } = ctx.options;
+    const conn = connection(ctx.options);
     const stream = ['stdout', 'stderr'].includes(ctx.options.stream) ? ctx.options.stream : 'all';
     const count = Math.min(MAX_LINES, Math.max(1, Math.floor(Number(ctx.options.lines) || 10)));
     const match = filter ? pattern(String(filter)) : null;
@@ -70,11 +86,10 @@ export default {
       tail: String(match || stream !== 'all' ? SCAN : count),
     });
     const path = `/containers/${encodeURIComponent(container)}/logs?${query}`;
-    const tls = tlsCa || tlsCert ? { tls: { ca: tlsCa, cert: tlsCert, key: tlsKey } } : {};
     // under url, so a proxy under a path (http://proxy.lan/docker) works too
-    const res = url
-      ? await ctx.fetch(`${String(url).replace(/\/+$/, '')}${path}`, tls)
-      : await ctx.fetch(path, { socketPath: ctx.options.socket || DEFAULT_SOCKET });
+    const res = conn.url
+      ? await ctx.fetch(`${conn.url.replace(/\/+$/, '')}${path}`, conn.tls ? { tls: conn.tls } : {})
+      : await ctx.fetch(path, { socketPath: conn.socket });
     if (res.status === 404) throw new Error(`Docker has no container "${container}"`);
     if (!res.ok) throw new Error(`Docker API answered ${res.status}`);
 

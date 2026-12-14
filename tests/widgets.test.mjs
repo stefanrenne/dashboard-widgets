@@ -2047,3 +2047,18 @@ test('docker-logs client: monospace lines with times, errors marked for eyes and
   assert.equal(root.querySelector('.failed'), null);
   assert.equal(root.querySelector('li').textContent, 'back');
 });
+
+test('docker-logs: where Docker is, from its own url or socket, the docker.yaml server or the default socket', async () => {
+  const { connection } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
+  const green = { name: 'green', socket: '/run/docker.sock' };
+  const nas = { name: 'nas', url: 'https://nas.lan:2376', tls: { ca: 'C', cert: 'P', key: 'K' } };
+  assert.deepEqual(connection({ server: green }), { socket: '/run/docker.sock' });
+  assert.deepEqual(connection({ server: nas }), { url: 'https://nas.lan:2376', tls: { ca: 'C', cert: 'P', key: 'K' } });
+  assert.deepEqual(connection({ url: 'http://proxy.lan:2375', server: green }), { url: 'http://proxy.lan:2375' }, 'its own url wins');
+  assert.deepEqual(connection({ socket: '/var/run/other.sock', server: nas }), { socket: '/var/run/other.sock' });
+  assert.deepEqual(connection({}), { socket: '/var/run/docker.sock' });
+  assert.throws(() => connection({ server: 'green' }), /Docker server "green" needs a newer dashboard; set url or socket instead/, 'a dashboard without connection: passes the name');
+  // the logs come over the server the dashboard filled in
+  const out = await run('docker-logs', { url: undefined, server: { name: 'mock', url: `${mock.url}/docker-logs` } });
+  assert.equal(out.logs.lines.length, 6);
+});

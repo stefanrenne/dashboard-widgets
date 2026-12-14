@@ -1,19 +1,20 @@
 id: docker-logs
 name: Docker logs
-version: 0.1.1
+version: 0.2.0
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
 options:
   container: { type: string, required: true }
-  socket: { type: string }   # default /var/run/docker.sock
-  url: { type: url }         # a Docker API or docker-socket-proxy, instead of a socket
+  server: { type: string, connection: docker }   # a server of docker.yaml; default the service's server:, or the only one
+  socket: { type: string }   # instead of server: a mounted socket, e.g. /var/run/docker.sock
+  url: { type: url }         # instead of server: a Docker API or docker-socket-proxy
   lines: { type: number, default: 10 }   # lines shown, at most 100
   filter: { type: string }   # only lines that match this text or regex, e.g. error|warn
   stream: { type: enum, values: [all, stdout, stderr], default: all }   # stderr shows only the container's error output
   timestamps: { type: boolean, default: false }   # Docker's time of each line before it
   errorPattern: { type: string }   # what marks a line as an error, a regex; default error|fatal|panic|exception|critical
-  tlsCa: { type: string, secret: true }     # PEM text, for a Docker daemon over TLS
+  tlsCa: { type: string, secret: true }     # PEM text, with url for a Docker daemon over TLS
   tlsCert: { type: string, secret: true }   # PEM text
   tlsKey: { type: string, secret: true }    # PEM text
 attributes:                 # public values for a service's filter: (widget.<name>)
