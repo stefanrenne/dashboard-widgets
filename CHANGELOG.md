@@ -4,6 +4,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
 ### Added
 - `docker-logs`: the last lines of one container's log in a small panel, newest at the bottom,
   with error lines marked (`attention` and `errors` for a service's `filter:`); options to
