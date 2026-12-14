@@ -2037,4 +2037,13 @@ test('docker-logs client: monospace lines with times, errors marked for eyes and
   assert.equal(root.querySelector('.empty').textContent, 'No matching lines');
   el.data = { blocks: [], logs: { container: 'plex', filtered: false, lines: [] } };
   assert.equal(root.querySelector('.empty').textContent, 'No log lines');
+  // a failed refresh, as the dashboard hands it over: error first, then data null
+  el.error = 'fetch failed (ENOTFOUND)';
+  el.data = null;
+  assert.equal(root.querySelector('.failed').textContent, 'fetch failed (ENOTFOUND)', 'the card says what went wrong, never stays empty');
+  assert.equal(root.querySelector('.failed').getAttribute('role'), 'alert');
+  el.error = null;
+  el.data = { blocks: [], logs: { container: 'plex', filtered: false, lines: [{ stream: 'stdout', text: 'back' }] } };
+  assert.equal(root.querySelector('.failed'), null);
+  assert.equal(root.querySelector('li').textContent, 'back');
 });

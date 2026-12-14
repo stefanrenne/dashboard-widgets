@@ -4,6 +4,10 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Fixed
+- `docker-logs`: a failed refresh (a wrong `url`, a container Docker does not know) shows its
+  message on the card; the card stayed empty.
+
 ## [0.18.0] - 2026-12-14
 
 ### Added

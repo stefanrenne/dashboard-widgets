@@ -16,6 +16,7 @@ class DashDockerLogs extends HTMLElement {
       .mark { margin-inline-end: .5em; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .empty { margin: 0; font-size: .75rem; color: var(--dash-muted); }
+      .failed { margin: 0; font-size: .75rem; color: var(--dash-error); overflow-wrap: anywhere; }
       @media (prefers-contrast: more) { .log { border: 1px solid var(--dash-border); } time { color: inherit; } }
     </style><div class="logs"></div>`;
     this.render();
@@ -26,6 +27,14 @@ class DashDockerLogs extends HTMLElement {
   }
   get data() {
     return this._data;
+  }
+  // the dashboard leaves showing a failed refresh to a widget with its own client.js
+  set error(value) {
+    this._error = value ?? null;
+    this.render();
+  }
+  get error() {
+    return this._error ?? null;
   }
   text(key) {
     return this.t?.(key) ?? key;
@@ -44,6 +53,13 @@ class DashDockerLogs extends HTMLElement {
     const follow = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 8;
     const scrollTop = old?.scrollTop ?? 0;
     root.replaceChildren();
+    if (this._error) {
+      const p = document.createElement('p');
+      p.className = 'failed';
+      p.setAttribute('role', 'alert');
+      p.textContent = this._error;
+      return root.append(p);
+    }
     if (!logs) return;
     if (!logs.lines.length) {
       const p = document.createElement('p');

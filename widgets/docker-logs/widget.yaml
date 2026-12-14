@@ -1,6 +1,6 @@
 id: docker-logs
 name: Docker logs
-version: 0.1.0
+version: 0.1.1
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
