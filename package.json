@@ -1,6 +1,6 @@
 {
   "name": "dashboard-widgets",
-  "version": "0.20.1",
+  "version": "0.20.2",
   "private": true,
   "description": "Widgets for dashboard: radarr, sonarr, unraid, portainer and more",
   "type": "module",

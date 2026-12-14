@@ -4,6 +4,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-14
+
 ### Fixed
 - `docker-logs`: the level word that comes first in a line decides its level, so
   `[Warn] HTTP Error 400` and `WARN: Error when processing` are warnings rather than errors;
