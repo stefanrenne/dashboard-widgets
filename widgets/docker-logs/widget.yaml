@@ -1,6 +1,6 @@
 id: docker-logs
 name: Docker logs
-version: 0.3.1
+version: 0.3.2
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
@@ -12,7 +12,7 @@ options:
   maxAge: { type: string }   # only lines of at most this age: 30m, 24h, 7d (s, m, h, d, w)
   stream: { type: enum, values: [all, stdout, stderr], default: all }   # stderr shows only the container's error output
   timestamps: { type: boolean, default: false }   # Docker's time of each line before it
-  errorPattern: { type: string }   # what marks a line as an error, a regex; default error|fatal|panic|exception|critical
+  errorPattern: { type: string }   # what marks a line as an error, a regex; default error|erro|fatal|panic|exception|critical
   warnPattern: { type: string }    # what marks a warning for level, a regex; default warn|warning
   infoPattern: { type: string }    # what marks an info line for level, a regex; default info|notice
 attributes:                 # public values for a service's filter: (widget.<name>)

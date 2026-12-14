@@ -2,7 +2,8 @@
 
 The last lines of one container's log, newest at the bottom, in a small panel that scrolls.
 Lines with `error`, `fatal`, `panic`, `exception` or `critical` in them are marked; set
-`errorPattern` (a regex) for another rule. `level` shows only the lines of that log level or
+`errorPattern` (a regex) for another rule. The level word that comes first in a line decides:
+`[Warn] HTTP Error 400` and `WARN: Error when processing` are warnings, not errors. `level` shows only the lines of that log level or
 higher: `warn` the warnings and errors, `error` only the errors, `info` every line with a level
 (`warnPattern` and `infoPattern` change how those are recognised). `stream: stderr` shows only
 what the container writes to its error output, and `timestamps: true` puts Docker's time before

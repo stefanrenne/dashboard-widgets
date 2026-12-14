@@ -4,7 +4,7 @@
 const MAX_LINES = 100;
 const SCAN = 1000; // lines read from Docker when a level or one stream picks some of them
 const MAX_TEXT = 2000; // characters kept of one line
-const ERRORS = 'error|fatal|panic|exception|critical';
+const ERRORS = 'error|erro|fatal|panic|exception|critical';
 const WARNINGS = 'warn|warning';
 const INFOS = 'info|notice';
 const LEVELS = { info: 1, warn: 2, error: 3 }; // `level`: the lowest one shown; all shows lines without a level too
@@ -93,7 +93,16 @@ export default {
     const isError = rule('errorPattern', ERRORS);
     const isWarn = rule('warnPattern', WARNINGS);
     const isInfo = rule('infoPattern', INFOS);
-    const levelOf = (text) => (isError.test(text) ? 3 : isWarn.test(text) ? 2 : isInfo.test(text) ? 1 : 0);
+    // the level word that comes first wins: "[Warn] HTTP Error" and "WARN: Error when ..." are
+    // warnings, "Error: [Info] ..." an error; at the same place the higher level
+    const levelOf = (text) => {
+      let best = { at: Infinity, level: 0 };
+      for (const [re, level] of [[isError, 3], [isWarn, 2], [isInfo, 1]]) {
+        const m = re.exec(text);
+        if (m && m.index < best.at) best = { at: m.index, level };
+      }
+      return best.level;
+    };
 
     const query = new URLSearchParams({
       stdout: String(stream !== 'stderr'),

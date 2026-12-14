@@ -1991,6 +1991,10 @@ test('docker-logs: the query, level, age and stream, a TTY container, a line ove
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     asked.push(Object.fromEntries(u.searchParams));
+    if (u.pathname === '/containers/levels/logs') return res.end([
+      '[Warn] HttpClient: HTTP Error - Res: 400.BadRequest', '[2026-12-14 ] WARN: Error when processing', 'Error: [Info] not a level',
+      'ERRO[2026-12-14 12:34:33] error scanning', '[Info] The host does not match', 'Failed to connect: timeout',
+    ].map((t) => `2026-12-14T10:00:00Z ${t}\n`).join(''));
     if (u.pathname === '/containers/tty/logs') return res.end('2026-12-14T10:00:00Z plain text\r\n2026-12-14T10:00:01Z fatal: gone\n');
     // lines of 3 days, 2 hours and 1 minute ago; this server ignores since, so the widget checks too
     if (u.pathname === '/containers/aged/logs') return res.end([[3 * 86400, 'ERROR old'], [7200, 'ERROR recent'], [60, 'INFO new']].map(([s, t]) => `${new Date(Date.now() - s * 1000).toISOString()} ${t}\n`).join(''));
@@ -2029,6 +2033,11 @@ test('docker-logs: the query, level, age and stream, a TTY container, a line ove
     assert.equal(maxAge(undefined), null);
     for (const bad of ['24', 'a day', '0h', '-1h']) assert.throws(() => maxAge(bad), /is no age such as 30m, 24h or 7d/, bad);
     await assert.rejects(get({ container: 'aged', maxAge: 'soon' }), /maxAge "soon"/);
+    const lv = await get({ container: 'levels', level: 'info' });
+    assert.deepEqual(lv.logs.lines.map((l) => [l.text.slice(0, 12), l.error ?? false]), [
+      ['[Warn] HttpC', false], ['[2026-12-14 ', false], ['Error: [Info', true], ['ERRO[2026-12', true], ['[Info] The h', false],
+    ], 'the first level word decides; a line without one is left out above all');
+    assert.deepEqual((await get({ container: 'levels', level: 'error' })).logs.lines.map((l) => l.text.slice(0, 5)), ['Error', 'ERRO[']);
     const tty = await get({ container: 'tty' });
     assert.deepEqual(tty.logs.lines.map((l) => [l.stream, l.text, l.error ?? false]), [['stdout', 'plain text', false], ['stdout', 'fatal: gone', true]]);
     await assert.rejects(get({ container: 'nope' }), /Docker has no container "nope"/);
