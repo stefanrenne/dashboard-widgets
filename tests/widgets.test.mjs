@@ -2010,7 +2010,7 @@ test('docker-logs: the query, level, age and stream, a TTY container, a line ove
   const get = (options) => logs.fetch({ options: { server: { name: 'test', url }, ...options }, fetch: (p, init) => fetch(new URL(p, url), init), signal: new AbortController().signal, cache: new Map(), log: silent });
   try {
     const all = await get({ container: 'app', lines: 5 });
-    assert.deepEqual(asked.at(-1), { stdout: 'true', stderr: 'true', timestamps: 'true', tail: '5' });
+    assert.deepEqual(asked.at(-1), { stdout: 'true', stderr: 'true', timestamps: 'true', tail: '50' }, 'room for entries of several lines');
     assert.deepEqual(all.logs.lines.map((l) => l.text), ['GET /health 200', 'disk almost full', 'GET /api 500 in 3 ms'], 'a line is put together per stream');
     const err = await get({ container: 'app', stream: 'stderr' });
     assert.deepEqual(asked.at(-1), { stdout: 'false', stderr: 'true', timestamps: 'true', tail: '1000' }, 'a wider window when lines are picked');
@@ -2093,4 +2093,52 @@ test('docker-logs: Docker is always a docker.yaml server', async () => {
   // the logs come over the server the dashboard filled in
   const out = await run('docker-logs', { url: undefined, server: { name: 'mock', url: `${mock.url}/docker-logs` } });
   assert.equal(out.logs.lines.length, 6);
+});
+
+test('docker-logs: an entry of several lines (JSON, a stack trace) is one, its first line gives the level; short level words', async () => {
+  const { default: logs, continues } = await import(path.join(WIDGETS, 'docker-logs', 'server.js'));
+  const { dockerFrame } = await import('../scripts/mock-homelab.mjs');
+  const http = await import('node:http');
+  const t = (s) => `2026-12-19T02:52:${s}.000Z `;
+  const log = [
+    `${t(10)}[Warn] HttpClient: HTTP Error - Res: [POST] http://whisparr:6969/api/v3/indexer: 400.BadRequest`,
+    `${t(10)}[`, `${t(10)}  {`, `${t(10)}    "errorMessage": "Query successful, but no results",`, `${t(10)}    "severity": "error"`, `${t(10)}  }`, `${t(10)}] `,
+    `${t(11)}`,
+    `${t(12)}[Error] DownloadDecisionMaker: Couldn't process release.`,
+    `${t(12)}   at NzbDrone.Core.DecisionEngine.Process() in ./Core/DecisionEngine.cs:line 80`,
+    `${t(12)}   at NzbDrone.Core.Jobs.Run() in ./Core/Jobs.cs:line 12`,
+    `${t(13)}WRN Response: 404 Client Error httpRequest={"requestPath":"/apple-touch-icon.png"}`,
+    `${t(14)}[debug][PlaceholderManager]: No valid marker found {"error":"ENOENT: no such file"}`,
+    `${t(15)}ERR failed writing log to sink: too many open files`,
+    `${t(16)}INF server started`,
+  ];
+  const srv = http.createServer((req, res) => res.end(Buffer.concat(log.map((l) => dockerFrame('stdout', `${l}\n`)))));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  const get = (options) => logs.fetch({ options: { container: 'app', server: { name: 't', url }, ...options }, fetch: (p, i) => fetch(p, i), signal: new AbortController().signal, cache: new Map(), log: silent });
+  try {
+    const all = await get({ lines: 20 });
+    assert.deepEqual(all.logs.lines.map((l) => [l.text.split('\n')[0].slice(0, 22), l.text.split('\n').length, l.error ?? false]), [
+      ['[Warn] HttpClient: HTT', 7, false], // the JSON body is part of the warning: its "error" is no error
+      ['[Error] DownloadDecisi', 3, true], // with its stack trace
+      ['WRN Response: 404 Clie', 1, false],
+      ['[debug][PlaceholderMan', 1, false],
+      ['ERR failed writing log', 1, true],
+      ['INF server started', 1, false],
+    ]);
+    assert.equal(all.logs.lines[0].text.split('\n').at(-1), ']', 'trailing spaces out; the empty line is left out');
+    assert.deepEqual(all.attributes, { attention: true, errors: 2, lines: 6 });
+    const errors = await get({ level: 'error', lines: 20 });
+    assert.deepEqual(errors.logs.lines.map((l) => l.text.split('\n')[0]), ["[Error] DownloadDecisionMaker: Couldn't process release.", 'ERR failed writing log to sink: too many open files']);
+    const warn = await get({ level: 'warn', lines: 20 });
+    assert.equal(warn.logs.lines.length, 4, 'WRN is a warning, debug and INF are below it');
+    assert.equal((await get({ lines: 1 })).logs.lines[0].text, 'INF server started', '`lines` counts entries');
+  } finally {
+    srv.close();
+  }
+  assert.equal(continues('   at X.Y()'), true);
+  assert.equal(continues(']'), true);
+  assert.equal(continues('},'), true);
+  assert.equal(continues('[Info] next'), false);
+  assert.equal(continues('[v3.1.0.5799] NzbDrone.Common.Http.HttpException'), false);
 });

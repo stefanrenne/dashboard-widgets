@@ -1,9 +1,15 @@
 # Docker logs
 
 The last lines of one container's log, newest at the bottom, in a small panel that scrolls.
-Lines with `error`, `fatal`, `panic`, `exception` or `critical` in them are marked; set
+An entry of several lines stays together: lines that start with a space (a stack trace's
+`   at ...`, pretty-printed JSON) and lines of only brackets (the `[` and `]` around a JSON body)
+belong to the line before them, and its first line gives the entry its time and level.
+
+Lines with `error`, `err`, `fatal`, `panic`, `exception` or `critical` in them are marked; set
 `errorPattern` (a regex) for another rule. The level word that comes first in a line decides:
-`[Warn] HTTP Error 400` and `WARN: Error when processing` are warnings, not errors. `level` shows only the lines of that log level or
+`[Warn] HTTP Error 400`, `WARN: Error when processing` and `WRN Response: 404 Client Error` are
+warnings, not errors, and `[debug] ... "error": ...` is no error either: `debug`, `dbg` and
+`trace` count as info, like `info`, `inf` and `notice`. `level` shows only the lines of that log level or
 higher: `warn` the warnings and errors, `error` only the errors, `info` every line with a level
 (`warnPattern` and `infoPattern` change how those are recognised). `stream: stderr` shows only
 what the container writes to its error output, and `timestamps: true` puts Docker's time before
@@ -12,7 +18,7 @@ each line. `maxAge` shows only lines of at most that age (`30m`, `24h`, `7d`): w
 
 `attention` is true while one of the shown lines is marked as an error, so a service can show the
 card only when something went wrong: `filter: widget.attention == true`. `lines` is the number of
-lines shown, so the widget itself can hide while there is nothing to show, such as no errors in
+entries shown, so the widget itself can hide while there is nothing to show, such as no errors in
 the last day: `filter: widgets.docker-logs.lines == 0` on the widget.
 
 It reads Docker through the servers in

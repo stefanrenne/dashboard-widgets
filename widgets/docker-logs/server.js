@@ -3,10 +3,13 @@
 
 const MAX_LINES = 100;
 const SCAN = 1000; // lines read from Docker when a level or one stream picks some of them
-const MAX_TEXT = 2000; // characters kept of one line
-const ERRORS = 'error|erro|fatal|panic|exception|critical';
-const WARNINGS = 'warn|warning';
-const INFOS = 'info|notice';
+const MAX_TEXT = 4000; // characters kept of one entry
+const MAX_PARTS = 20; // lines kept of one entry (a stack trace, a JSON body)
+// the level words, with the short forms of Go and .NET loggers (ERR, WRN, INF, DBG); debug and
+// trace count as info, so "[debug] ... "error": ..." is no error
+const ERRORS = 'error|erro|err|fatal|panic|exception|critical';
+const WARNINGS = 'warn|warning|wrn';
+const INFOS = 'info|inf|notice|debug|dbg|trace';
 const LEVELS = { info: 1, warn: 2, error: 3 }; // `level`: the lowest one shown; all shows lines without a level too
 const STREAMS = { 1: 'stdout', 2: 'stderr' };
 
@@ -46,6 +49,14 @@ function split(parts) {
   }
   for (const [stream, text] of Object.entries(open)) if (text) lines.push({ stream, text });
   return lines;
+}
+
+/**
+ * Whether a line goes on with the entry before it: an indented line (a stack trace's "   at ...",
+ * pretty-printed JSON) or one of only brackets (the "[" and "]" around a JSON body).
+ */
+export function continues(text) {
+  return /^\s/.test(text) || /^[[\]{}(),]+\s*$/.test(text);
 }
 
 /** Colour codes and other control characters out, a trailing \r too; tabs stay. */
@@ -108,7 +119,8 @@ export default {
       stdout: String(stream !== 'stderr'),
       stderr: String(stream !== 'stdout'),
       timestamps: 'true',
-      tail: String(min || stream !== 'all' ? SCAN : count),
+      // an entry can take several lines, so more than `lines` of them
+      tail: String(min || stream !== 'all' ? SCAN : Math.min(SCAN, count * 10)),
       ...(since === null ? {} : { since: String(Math.floor(since)) }),
     });
     const path = `/containers/${encodeURIComponent(container)}/logs?${query}`;
@@ -119,17 +131,34 @@ export default {
     if (res.status === 404) throw new Error(`Docker has no container "${container}"`);
     if (!res.ok) throw new Error(`Docker API answered ${res.status}`);
 
-    const lines = [];
+    // Entries: a line with the lines that go on with it (continues()), of the same stream.
+    // Its first line gives the entry its time and its level.
+    const entries = [];
+    const last = {}; // the open entry of each stream
     for (const raw of demux(Buffer.from(await res.arrayBuffer()))) {
       if (stream !== 'all' && raw.stream !== stream) continue;
       const stamp = /^(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d)) ?/.exec(raw.text);
-      const text = clean(stamp ? raw.text.slice(stamp[0].length) : raw.text);
-      // Docker already leaves out older lines; checked here too, against the line's own time
-      if (since !== null && stamp && Date.parse(stamp[1]) < since * 1000) continue;
-      const level = levelOf(text);
+      const text = clean(stamp ? raw.text.slice(stamp[0].length) : raw.text).replace(/\s+$/, '');
+      if (!text) continue;
+      const open = last[raw.stream];
+      if (open && continues(text)) {
+        if (open.parts.length < MAX_PARTS) open.parts.push(text);
+        else open.cut = true;
+        continue;
+      }
+      const entry = { stream: raw.stream, parts: [text], stamp: stamp?.[1] };
+      entries.push(entry);
+      last[raw.stream] = entry;
+    }
+
+    const lines = [];
+    for (const e of entries) {
+      // Docker already leaves out older lines; checked here too, against the entry's own time
+      if (since !== null && e.stamp && Date.parse(e.stamp) < since * 1000) continue;
+      const level = levelOf(e.parts[0]);
       if (level < min) continue;
-      const line = { stream: raw.stream, text };
-      if (timestamps && stamp && !Number.isNaN(Date.parse(stamp[1]))) line.time = new Date(stamp[1]).toISOString();
+      const line = { stream: e.stream, text: `${e.parts.join('\n')}${e.cut ? '\n…' : ''}`.slice(0, MAX_TEXT) };
+      if (timestamps && e.stamp && !Number.isNaN(Date.parse(e.stamp))) line.time = new Date(e.stamp).toISOString();
       if (level === 3) line.error = true;
       lines.push(line);
     }

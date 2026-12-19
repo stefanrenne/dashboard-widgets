@@ -4,6 +4,14 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Changed
+- `docker-logs`: an entry of several lines stays together: indented lines (a stack trace, a
+  JSON body) and lines of only brackets belong to the line before them, which gives the entry its
+  level. A JSON body with `"severity": "error"` under a `[Warn]` line is part of that warning,
+  no error of its own. `lines` counts entries; empty lines are left out.
+- `docker-logs`: the short level words of Go and .NET loggers: `ERR` is an error, `WRN` a warning
+  (`WRN ... 404 Client Error` is no error), `INF`, `debug`, `DBG` and `trace` count as info.
+
 ## [0.20.2] - 2026-12-14
 
 ### Fixed

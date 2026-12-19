@@ -1,21 +1,21 @@
 id: docker-logs
 name: Docker logs
-version: 0.3.2
+version: 0.4.0
 apiVersion: 2
 description: The last lines of one container's log, with errors marked.
 refresh: 15s
 options:
   container: { type: string, required: true }
   server: { type: string, connection: docker }   # a server of docker.yaml; default the service's server:, or the only one
-  lines: { type: number, default: 10 }   # lines shown, at most 100
+  lines: { type: number, default: 10 }   # entries shown (a line with its stack trace or JSON body), at most 100
   level: { type: enum, values: [all, info, warn, error], default: all }   # only lines of this log level or higher; all shows every line
   maxAge: { type: string }   # only lines of at most this age: 30m, 24h, 7d (s, m, h, d, w)
   stream: { type: enum, values: [all, stdout, stderr], default: all }   # stderr shows only the container's error output
   timestamps: { type: boolean, default: false }   # Docker's time of each line before it
-  errorPattern: { type: string }   # what marks a line as an error, a regex; default error|erro|fatal|panic|exception|critical
-  warnPattern: { type: string }    # what marks a warning for level, a regex; default warn|warning
-  infoPattern: { type: string }    # what marks an info line for level, a regex; default info|notice
+  errorPattern: { type: string }   # what marks a line as an error, a regex; default error|erro|err|fatal|panic|exception|critical
+  warnPattern: { type: string }    # what marks a warning for level, a regex; default warn|warning|wrn
+  infoPattern: { type: string }    # what marks an info line for level, a regex; default info|inf|notice|debug|dbg|trace
 attributes:                 # public values for a service's filter: (widget.<name>)
   attention: { type: boolean }   # true while a shown line is marked as an error
   errors: { type: number }       # error lines among the ones shown
-  lines: { type: number }        # lines shown; 0 when none match level and maxAge
+  lines: { type: number }        # entries shown; 0 when none match level and maxAge
