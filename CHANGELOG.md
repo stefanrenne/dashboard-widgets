@@ -4,6 +4,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-19
+
 ### Changed
 - `docker-logs`: an entry of several lines stays together: indented lines (a stack trace, a
   JSON body) and lines of only brackets belong to the line before them, which gives the entry its
