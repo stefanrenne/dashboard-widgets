@@ -16,7 +16,7 @@
     "release-notes": "node scripts/release-notes.mjs"
   },
   "devDependencies": {
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "yaml": "^2.8.1"
   },
   "repository": {
