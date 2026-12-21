@@ -1,4 +1,6 @@
-// Tailscale: GET /api/v2/device/<id> with an API access token. Times are spans ("2d 3h") so
+// Tailscale: GET /api/v2/device/<id> with an API access token, or with a token from an OAuth
+// client (POST /api/v2/oauth/token, kept until a minute before it expires and renewed on a
+// 401), which never expires itself as an access token does. Times are spans ("2d 3h") so
 // they need no words in code; a key that expires within a week (or has) and an update that
 // is available are marked.
 
@@ -13,11 +15,34 @@ export function span(ms) {
 
 const WEEK = 7 * 86400_000;
 
+/** The bearer token: the API access token, else one for the OAuth client (cached). */
+async function bearer(ctx, base, fresh = false) {
+  const { key, clientId, clientSecret } = ctx.options;
+  if (key) return key;
+  if (!clientId || !clientSecret) throw new Error('key, or clientId and clientSecret: an API access token or an OAuth client');
+  const cached = ctx.cache?.get('token');
+  if (!fresh && cached && cached.until > Date.now()) return cached.token;
+  const res = await ctx.fetch(`${base}/api/v2/oauth/token`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: 'client_credentials' }).toString(),
+  });
+  const body = res.ok ? await res.json() : null;
+  if (!body?.access_token) throw new Error(`Tailscale OAuth token answered ${res.ok ? 401 : res.status}`);
+  const life = Number(body.expires_in) > 0 ? Number(body.expires_in) * 1000 : 3600_000;
+  ctx.cache?.set('token', { token: body.access_token, until: Date.now() + life - 60_000 });
+  return body.access_token;
+}
+
 export default {
   async fetch(ctx) {
     const { deviceid, key, url } = ctx.options;
     if (!/^[A-Za-z0-9]+$/.test(deviceid)) throw new Error('deviceid: the device ID from the admin console');
-    const res = await ctx.fetch(`${String(url).replace(/\/+$/, '')}/api/v2/device/${deviceid}`, { headers: { accept: 'application/json', authorization: `Bearer ${key}` } });
+    const base = String(url).replace(/\/+$/, '');
+    const ask = async (fresh) => ctx.fetch(`${base}/api/v2/device/${deviceid}`, { headers: { accept: 'application/json', authorization: `Bearer ${await bearer(ctx, base, fresh)}` } });
+    let res = await ask(false);
+    // an OAuth token Tailscale no longer takes (revoked, or the clock was off): one new one
+    if (res.status === 401 && !key) res = await ask(true);
     if (!res.ok) throw new Error(`Tailscale device answered ${res.status}`);
     const d = await res.json();
     const now = Date.now();

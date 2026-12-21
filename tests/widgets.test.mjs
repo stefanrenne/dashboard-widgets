@@ -1027,6 +1027,40 @@ test('tailscale: address, last seen and key expiry as spans, expiry soon and upd
   await assert.rejects(ask({}).then(() => tailscale.fetch({ options: { deviceid: '../x', key: 'k', url: 'http://x' } })), /deviceid/);
 });
 
+test('tailscale: an OAuth client instead of a key, its token kept until it expires and renewed on a 401', async () => {
+  const out = await run('tailscale', { key: undefined, clientId: 'cid', clientSecret: 'csecret' });
+  assert.equal(values(out).address, '100.101.102.103');
+  assert.equal(lastRequest('tailscale').headers.authorization, 'Bearer tskey-api-from-oauth');
+  const { default: tailscale } = await import(path.join(WIDGETS, 'tailscale', 'server.js'));
+  const calls = [];
+  let deviceStatus = 200;
+  let n = 0;
+  const fetch = async (url, init = {}) => {
+    calls.push([init.method ?? 'GET', new URL(url).pathname, init.headers?.authorization ?? String(init.body)]);
+    if (url.endsWith('/oauth/token')) return new Response(JSON.stringify({ access_token: `t${++n}`, expires_in: 3600 }));
+    const status = deviceStatus;
+    deviceStatus = 200;
+    return new Response(status === 200 ? JSON.stringify({ addresses: ['100.1.2.3'] }) : '{}', { status });
+  };
+  const ctx = { options: { deviceid: 'n1CNTRL', clientId: 'cid', clientSecret: 'csecret', url: 'http://x/' }, fetch, cache: new Map() };
+  await tailscale.fetch(ctx);
+  await tailscale.fetch(ctx);
+  assert.deepEqual(calls.map((c) => c.slice(0, 2).join(' ')), ['POST /api/v2/oauth/token', 'GET /api/v2/device/n1CNTRL', 'GET /api/v2/device/n1CNTRL'], 'one token for both');
+  assert.equal(calls[0][2], 'client_id=cid&client_secret=csecret&grant_type=client_credentials');
+  assert.deepEqual([calls[1][2], calls[2][2]], ['Bearer t1', 'Bearer t1']);
+  calls.length = 0;
+  deviceStatus = 401;
+  await tailscale.fetch(ctx);
+  assert.deepEqual(calls.map((c) => c[2].startsWith('Bearer') ? c[2] : c[0]), ['Bearer t1', 'POST', 'Bearer t2'], 'a 401: a new token, once');
+  ctx.cache.set('token', { token: 'old', until: Date.now() - 1 });
+  calls.length = 0;
+  await tailscale.fetch(ctx);
+  assert.equal(calls[0][0], 'POST', 'an expired token is renewed first');
+  await assert.rejects(tailscale.fetch({ ...ctx, options: { deviceid: 'n1CNTRL', url: 'http://x' } }), /key, or clientId and clientSecret/);
+  const refused = async () => new Response('{}', { status: 400 });
+  await assert.rejects(tailscale.fetch({ ...ctx, cache: new Map(), fetch: refused }), /Tailscale OAuth token answered 400/);
+});
+
 test('authentik: users, and logins, failed logins (marked) and authorizations of the last day', async () => {
   const v2 = await run('authentik', { version: 2 });
   assert.deepEqual(values(v2), { users: 12, loginsLast24H: 40, failedLoginsLast24H: 2, authorizationsLast24H: 17 });

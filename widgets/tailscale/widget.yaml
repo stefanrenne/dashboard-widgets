@@ -1,13 +1,15 @@
 id: tailscale
 name: Tailscale
-version: 0.5.0
+version: 0.6.0
 apiVersion: 2
 description: Address, last seen and key expiry of one device in your tailnet, and more through fields (homepage's tailscale widget).
 refresh: 5m
 defaultFields: [address, last_seen, expires]
 options:
   deviceid: { type: string, required: true }   # the device's ID from the admin console (ends in CNTRL)
-  key: { type: string, secret: true, required: true }   # an API access token: Settings > Keys
+  key: { type: string, secret: true }   # an API access token: Settings > Keys (expires after at most 90 days)
+  clientId: { type: string, secret: true }       # or an OAuth client, which does not expire: Settings > OAuth clients
+  clientSecret: { type: string, secret: true }   # the OAuth client's secret (scope devices:core:read is enough)
   url: { type: url, default: https://api.tailscale.com }   # the Tailscale API
 attributes:                 # public values for a service's filter: (widget.<name>)
   hostname: { type: string, from: hostname }                   # the device's host name, such as nas

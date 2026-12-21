@@ -4,6 +4,13 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-21
+
+### Added
+- `tailscale`: an OAuth client (`clientId`, `clientSecret`) instead of an API access token. It
+  does not expire, as an access token does after at most 90 days; the widget gets a short-lived
+  token for it itself, keeps it until it expires and renews it on a 401. `key` still works.
+
 ## [0.21.0] - 2026-12-19
 
 ### Changed

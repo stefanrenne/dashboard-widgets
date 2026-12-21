@@ -6,9 +6,13 @@ expires (marked within a week, or when expired), as homepage's tailscale widget.
 is authorized (marked when not), external, and has an update available (marked), and its tags.
 Times show as spans ("2d 3h").
 
-Make an API access token on the [keys page](https://login.tailscale.com/admin/settings/keys)
-(it expires after at most 90 days). The device ID is under the machine's **Machine Details** in
-the [machines page](https://login.tailscale.com/admin/machines) and ends in `CNTRL`.
+It needs an **OAuth client** or an **API access token**. An OAuth client does not expire: make one
+on the [OAuth clients page](https://login.tailscale.com/admin/settings/oauth) with the scope
+`devices:core:read` (read only), and fill in `clientId` and `clientSecret`; the widget asks
+Tailscale for a short-lived token itself and renews it. An API access token from the
+[keys page](https://login.tailscale.com/admin/settings/keys) goes in `key`, but expires after at
+most 90 days. The device ID is under the machine's **Machine Details** in the
+[machines page](https://login.tailscale.com/admin/machines) and ends in `CNTRL`.
 
 Learn more about [Tailscale](https://tailscale.com/).
 
@@ -27,6 +31,7 @@ Learn more about [Tailscale](https://tailscale.com/).
         widget:
           type: tailscale
           deviceid: n1234567CNTRL
-          key: "{{DASHBOARD_VAR_TAILSCALE_KEY}}"
+          clientId: "{{DASHBOARD_VAR_TAILSCALE_CLIENT_ID}}"
+          clientSecret: "{{DASHBOARD_VAR_TAILSCALE_CLIENT_SECRET}}"
           fields: [address, last_seen, expires, update_available]
 ```
