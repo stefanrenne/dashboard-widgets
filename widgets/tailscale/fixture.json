@@ -2,7 +2,7 @@
  "_note": "Tailscale device: an update available (the test sets the times); a token for the OAuth client.",
  "routes": {
   "POST /api/v2/oauth/token": {
-   "access_token": "tskey-api-from-oauth",
+   "access_token": "test-oauth-token",
    "token_type": "Bearer",
    "expires_in": 3600,
    "scope": "devices:core:read"

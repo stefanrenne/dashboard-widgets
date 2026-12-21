@@ -1030,7 +1030,7 @@ test('tailscale: address, last seen and key expiry as spans, expiry soon and upd
 test('tailscale: an OAuth client instead of a key, its token kept until it expires and renewed on a 401', async () => {
   const out = await run('tailscale', { key: undefined, clientId: 'cid', clientSecret: 'csecret' });
   assert.equal(values(out).address, '100.101.102.103');
-  assert.equal(lastRequest('tailscale').headers.authorization, 'Bearer tskey-api-from-oauth');
+  assert.equal(lastRequest('tailscale').headers.authorization, 'Bearer test-oauth-token');
   const { default: tailscale } = await import(path.join(WIDGETS, 'tailscale', 'server.js'));
   const calls = [];
   let deviceStatus = 200;
