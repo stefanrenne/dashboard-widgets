@@ -1,6 +1,6 @@
 id: tailscale
 name: Tailscale
-version: 0.6.0
+version: 0.6.1
 apiVersion: 2
 description: Address, last seen and key expiry of one device in your tailnet, and more through fields (homepage's tailscale widget).
 refresh: 5m

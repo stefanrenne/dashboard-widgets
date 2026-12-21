@@ -4,6 +4,12 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-21
+
+### Fixed
+- `tailscale`: the test token in its fixture no longer looks like a Tailscale API key
+  (`tskey-api-...`), which GitHub's secret scanning reported as a leaked key. It was made up.
+
 ## [0.22.0] - 2026-12-21
 
 ### Added
