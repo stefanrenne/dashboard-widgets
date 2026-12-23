@@ -1,5 +1,5 @@
-// Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs) and iCal
-// feeds, for the month in view (or the agenda's days), as homepage's calendar widget. An
+// Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs), iCal feeds
+// and CalDAV accounts (iCloud, Nextcloud, Fastmail: their calendars found from the account), for the month in view (or the agenda's days), as homepage's calendar widget. An
 // integration points to a service with service_group and service_name (the dashboard fills in
 // its url and key) or gives url and key itself. client.js draws the month or the agenda.
 
@@ -140,15 +140,99 @@ export function parseIcal(text) {
       else if (p.name === 'EXDATE') for (const v of p.value.split(',')) { const d = icalDate({ value: v, params: p.params }); if (d) cur.exdates.add(d.date.getTime()); }
       else if (p.name === 'URL') cur.url = p.value;
       else if (p.name === 'UID') cur.uid = p.value;
+      else if (p.name === 'RECURRENCE-ID') cur.recurrenceId = icalDate(p);
       else if (p.name === 'STATUS') cur.cancelled = p.value === 'CANCELLED';
     }
+  }
+  // a changed (or cancelled) occurrence of a repeating event replaces that occurrence
+  for (const e of events) {
+    if (!e.recurrenceId) continue;
+    for (const master of events) if (master.rrule && master.uid === e.uid) master.exdates.add(e.recurrenceId.date.getTime());
   }
   return events.filter((e) => !e.cancelled);
 }
 
+/** The occurrences of an iCalendar text's events in the range, as calendar events. */
+function icalEvents(text, r, prefix, extra = {}) {
+  const out = [];
+  for (const e of parseIcal(text)) {
+    for (const t of occurrences(e, r.start, r.end)) {
+      out.push({ date: new Date(t).toISOString(), allDay: e.start.allDay, title: prefix ? `${prefix}: ${e.title ?? ''}` : e.title ?? '', url: e.url ?? null, ...extra });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- CalDAV (RFC 4791, the common part)
+
+const ICLOUD = 'https://caldav.icloud.com';
+const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"';
+const PROPFIND = (props) => `<?xml version="1.0" encoding="utf-8"?><d:propfind ${NS}><d:prop>${props}</d:prop></d:propfind>`;
+const XML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+
+/** The text of an element: CDATA as it is, else with the entities decoded. */
+export function xmlText(s) {
+  const cdata = /^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/.exec(s ?? '');
+  if (cdata) return cdata[1];
+  return String(s ?? '').replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi, (_, e) => (e[0] === '#'
+    ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))
+    : XML_ENTITIES[e.toLowerCase()])).trim();
+}
+
+/** The content of the first element with this local name, whatever its namespace prefix ('' when empty, null when absent). */
+export function xmlElement(xml, name) {
+  const m = new RegExp(`<(?:[\\w.-]+:)?${name}(?=[\\s/>])[^>]*?(?:/>|>([\\s\\S]*?)</(?:[\\w.-]+:)?${name}\\s*>)`, 'i').exec(xml ?? '');
+  return m ? m[1] ?? '' : null;
+}
+
+const xmlResponses = (xml) => [...String(xml).matchAll(/<(?:[\w.-]+:)?response(?=[\s>])[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?response\s*>/gi)].map((m) => m[1]);
+const hrefIn = (xml) => { const h = xmlElement(xml, 'href'); return h ? xmlText(h) : null; };
+
+async function dav(ctx, it, url, method, depth, body) {
+  const res = await ctx.fetch(url, {
+    method,
+    headers: {
+      authorization: `Basic ${Buffer.from(`${it.username}:${it.password}`).toString('base64')}`,
+      depth: String(depth), 'content-type': 'application/xml; charset=utf-8', accept: 'application/xml',
+    },
+    body,
+  });
+  if (res.status !== 207 && !res.ok) throw new Error(`${it.name ?? 'CalDAV'} answered ${res.status}`);
+  return { xml: await res.text(), url: res.url || String(url) };
+}
+
+/**
+ * The account's event calendars: { url, name, color }. Found as a CalDAV client does: the
+ * account's principal, its calendar home, the calendars in it (not the reminder lists).
+ */
+export async function davCalendars(ctx, it) {
+  const start = await dav(ctx, it, new URL(it.url), 'PROPFIND', 0, PROPFIND('<d:current-user-principal/>'));
+  const principalHref = hrefIn(xmlElement(start.xml, 'current-user-principal'));
+  const principal = principalHref ? new URL(principalHref, start.url) : new URL(start.url);
+  const homes = await dav(ctx, it, principal, 'PROPFIND', 0, PROPFIND('<c:calendar-home-set/>'));
+  const homeHref = hrefIn(xmlElement(homes.xml, 'calendar-home-set'));
+  const home = homeHref ? new URL(homeHref, homes.url) : principal;
+  const list = await dav(ctx, it, home, 'PROPFIND', 1, PROPFIND('<d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/>'));
+  const out = [];
+  for (const r of xmlResponses(list.xml)) {
+    const href = hrefIn(r);
+    if (!href || xmlElement(xmlElement(r, 'resourcetype'), 'calendar') === null) continue;
+    const components = xmlElement(r, 'supported-calendar-component-set');
+    if (components && !/name=["']VEVENT["']/i.test(components)) continue;
+    const color = xmlText(xmlElement(r, 'calendar-color'));
+    out.push({ url: new URL(href, list.url).href, name: xmlText(xmlElement(r, 'displayname')) || null, color: /^#[0-9a-f]{3,8}$/i.test(color) ? color : null });
+  }
+  return out;
+}
+
+const davTime = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const CALENDAR_QUERY = ({ start, end }) => `<?xml version="1.0" encoding="utf-8"?><c:calendar-query ${NS}><d:prop><c:calendar-data/></d:prop>`
+  + `<c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${davTime(start)}" end="${davTime(end)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
+const DISCOVERY = 3600_000; // the calendars are looked up again after an hour
+
 // ---------------------------------------------------------------- integrations
 
-const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc' };
+const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc', caldav: 'sky' };
 
 async function arr(ctx, it, version, path, { start, end }, extra) {
   const url = new URL(`${String(it.url).replace(/\/+$/, '')}/api/${version}/${path}`);
@@ -189,13 +273,30 @@ const SOURCES = {
   async ical(ctx, it, r) {
     const res = await ctx.fetch(String(it.url).replace(/^webcal:/, 'https:'), { headers: { accept: 'text/calendar' } });
     if (!res.ok) throw new Error(`${it.name ?? 'ical'} answered ${res.status}`);
-    const out = [];
-    for (const e of parseIcal(await res.text())) {
-      for (const t of occurrences(e, r.start, r.end)) {
-        out.push({ date: new Date(t).toISOString(), allDay: e.start.allDay, title: it.params?.showName && it.name ? `${it.name}: ${e.title ?? ''}` : e.title ?? '', url: e.url ?? null });
-      }
+    return icalEvents(await res.text(), r, it.params?.showName && it.name ? it.name : null);
+  },
+  async caldav(ctx, it, r) {
+    if (!it.username || !it.password) throw new Error(`${it.name ?? 'CalDAV'}: needs username and password`);
+    const key = `caldav ${it.url} ${it.username}`;
+    let found = ctx.cache?.get(key);
+    if (!found || found.until <= Date.now()) {
+      found = { calendars: await davCalendars(ctx, it), until: Date.now() + DISCOVERY };
+      ctx.cache?.set(key, found);
     }
-    return out;
+    const wanted = Array.isArray(it.calendars) ? it.calendars.map((n) => String(n).toLowerCase()) : null;
+    const calendars = found.calendars.filter((c) => !wanted || wanted.includes(String(c.name).toLowerCase()));
+    if (wanted && calendars.length === 0) throw new Error(`${it.name ?? 'CalDAV'}: none of the calendars ${it.calendars.join(', ')} (there are ${found.calendars.map((c) => c.name).join(', ')})`);
+    try {
+      const lists = await Promise.all(calendars.map(async (cal) => {
+        const { xml } = await dav(ctx, it, cal.url, 'REPORT', 1, CALENDAR_QUERY(r));
+        const extra = { color: it.color ?? cal.color, source: cal.name ?? it.name };
+        return xmlResponses(xml).flatMap((resp) => icalEvents(xmlText(xmlElement(resp, 'calendar-data') ?? ''), r, it.params?.showName ? cal.name : null, extra));
+      }));
+      return lists.flat();
+    } catch (err) {
+      ctx.cache?.delete(key); // a calendar may be gone: look them up again next time
+      throw err;
+    }
   },
 };
 
@@ -208,15 +309,16 @@ export default {
     const events = [];
     const failed = [];
     await Promise.all(integrations.map(async (it, i) => {
+      if (it?.type === 'caldav') it = { ...it, url: it.url ?? ICLOUD };
       const source = SOURCES[it?.type];
       try {
-        if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr or ical`);
+        if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical or caldav`);
         if (!it.url) throw new Error(`integrations[${i}]: needs service_group and service_name, or url`);
         for (const e of await source(ctx, it, r)) {
           const at = Date.parse(e.date);
           // Radarr returns a movie when any of its dates falls in the range; keep the dates that do
           if (!Number.isFinite(at) || at < r.start.getTime() || at >= r.end.getTime()) continue;
-          events.push({ ...e, date: new Date(at).toISOString(), color: it.color ?? COLORS[it.type], source: it.name ?? it.service_name ?? it.type });
+          events.push({ ...e, date: new Date(at).toISOString(), color: e.color ?? it.color ?? COLORS[it.type], source: e.source ?? it.name ?? it.service_name ?? it.type });
         }
       } catch (err) {
         ctx.log.warn(err.message);

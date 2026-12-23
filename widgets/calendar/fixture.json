@@ -1,11 +1,67 @@
 {
- "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar) and an iCal feed.",
+ "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list).",
  "routes": {
   "GET /api/v3/calendar": [
-   { "title": "Pilot", "seasonNumber": 2, "episodeNumber": 1, "airDateUtc": "2026-10-28T02:00:00Z", "hasFile": false, "series": { "title": "Silo", "titleSlug": "silo" },
-     "inCinemas": "2026-10-30T00:00:00Z", "digitalRelease": "2026-12-12T00:00:00Z", "titleSlug": "silo-movie" }
+   {
+    "title": "Pilot",
+    "seasonNumber": 2,
+    "episodeNumber": 1,
+    "airDateUtc": "2026-10-28T02:00:00Z",
+    "hasFile": false,
+    "series": {
+     "title": "Silo",
+     "titleSlug": "silo"
+    },
+    "inCinemas": "2026-10-30T00:00:00Z",
+    "digitalRelease": "2026-12-12T00:00:00Z",
+    "titleSlug": "silo-movie"
+   }
   ],
-  "GET /api/v1/calendar": [{ "title": "Animals", "releaseDate": "2026-10-29T00:00:00Z", "artist": { "artistName": "Pink Floyd" }, "author": { "authorName": "Frank Herbert" }, "statistics": { "percentOfTracks": 100, "bookFileCount": 1 } }],
-  "GET /family.ics": { "_headers": { "content-type": "text/calendar" }, "_text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a1\r\nSUMMARY:Swimming\\, kids\r\nDTSTART;TZID=Europe/Amsterdam:20261005T170000\r\nDTEND;TZID=Europe/Amsterdam:20261005T180000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nSUMMARY:Holiday\r\nDTSTART;VALUE=DATE:20261026\r\nDTEND;VALUE=DATE:20261027\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nSUMMARY:Cancelled\r\nSTATUS:CANCELLED\r\nDTSTART:20261027T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" }
+  "GET /api/v1/calendar": [
+   {
+    "title": "Animals",
+    "releaseDate": "2026-10-29T00:00:00Z",
+    "artist": {
+     "artistName": "Pink Floyd"
+    },
+    "author": {
+     "authorName": "Frank Herbert"
+    },
+    "statistics": {
+     "percentOfTracks": 100,
+     "bookFileCount": 1
+    }
+   }
+  ],
+  "GET /family.ics": {
+   "_headers": {
+    "content-type": "text/calendar"
+   },
+   "_text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a1\r\nSUMMARY:Swimming\\, kids\r\nDTSTART;TZID=Europe/Amsterdam:20261005T170000\r\nDTEND;TZID=Europe/Amsterdam:20261005T180000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a2\r\nSUMMARY:Holiday\r\nDTSTART;VALUE=DATE:20261026\r\nDTEND;VALUE=DATE:20261027\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a3\r\nSUMMARY:Cancelled\r\nSTATUS:CANCELLED\r\nDTSTART:20261027T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+  },
+  "PROPFIND /dav/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/dav/</href><propstat><prop><current-user-principal><href>/calendar/1234/principal/</href></current-user-principal></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /1234/principal/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/1234/principal/</href><propstat><prop><calendar-home-set xmlns=\"urn:ietf:params:xml:ns:caldav\"><href xmlns=\"DAV:\">/calendar/1234/calendars/</href></calendar-home-set></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /1234/calendars/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/1234/calendars/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/1234/calendars/home/</href><propstat><prop><resourcetype><collection/><C:calendar xmlns:C=\"urn:ietf:params:xml:ns:caldav\"/></resourcetype><displayname>Home</displayname><A:calendar-color xmlns:A=\"http://apple.com/ns/ical/\">#FF2968FF</A:calendar-color><C:supported-calendar-component-set xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><C:comp name=\"VEVENT\"/></C:supported-calendar-component-set></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/1234/calendars/tasks/</href><propstat><prop><resourcetype><collection/><C:calendar xmlns:C=\"urn:ietf:params:xml:ns:caldav\"/></resourcetype><displayname>Reminders</displayname><C:supported-calendar-component-set xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><C:comp name=\"VTODO\"/></C:supported-calendar-component-set></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "REPORT /1234/calendars/home/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/1234/calendars/home/d1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\">BEGIN:VCALENDAR&#13;\nVERSION:2.0&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nSUMMARY:Dinner &amp; games&#13;\nDTSTART;TZID=Europe/Amsterdam:20261006T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261006T210000&#13;\nRRULE:FREQ=WEEKLY;COUNT=3&#13;\nEND:VEVENT&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nRECURRENCE-ID;TZID=Europe/Amsterdam:20261013T190000&#13;\nSUMMARY:Dinner (moved)&#13;\nDTSTART;TZID=Europe/Amsterdam:20261014T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261014T210000&#13;\nEND:VEVENT&#13;\nEND:VCALENDAR&#13;\n</C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/1234/calendars/home/b1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><![CDATA[BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:b1\r\nSUMMARY:Birthday Anna\r\nDTSTART;VALUE=DATE:20261018\r\nDTEND;VALUE=DATE:20261019\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n]]></C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  }
  }
 }

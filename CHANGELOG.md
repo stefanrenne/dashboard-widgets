@@ -4,6 +4,19 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-23
+
+### Added
+- `calendar`: CalDAV integrations (`type: caldav`) for Apple iCloud (the default url), Nextcloud,
+  Fastmail and other CalDAV servers, with a username and (for iCloud) an app-specific password.
+  The widget finds the account's event calendars itself (reminder lists left out), in their own
+  colours, or only those named in `calendars`; shared calendars come along. Nothing has to be
+  made public, as for an iCal link. The calendars are looked up once an hour.
+
+### Fixed
+- `calendar`: a changed occurrence of a repeating event (`RECURRENCE-ID`, e.g. one meeting moved
+  to another day) replaces that occurrence instead of showing next to it, in iCal feeds too.
+
 ## [0.22.1] - 2026-12-21
 
 ### Fixed

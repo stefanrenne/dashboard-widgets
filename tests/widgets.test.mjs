@@ -1178,6 +1178,39 @@ test('calendar: events of the month in view from the *arrs and an iCal feed, one
   await assert.rejects(run('calendar', { integrations: [{ type: 'ical', url: `${mock.url}/nothing/x.ics`, name: 'X' }] }), /no integration answered \(X\)/);
 });
 
+test('calendar: a CalDAV account (iCloud): calendars found from the account, events with a moved occurrence, discovery cached', async () => {
+  const caldav = { type: 'caldav', url: `${mock.url}/calendar/dav/`, username: 'me@icloud.com', password: 'app-pw', params: { showName: true } };
+  const before = mock.requests.length;
+  const cache = new Map();
+  const ctx = (integrations) => ({
+    apiVersion: 2, instanceId: 't', params: { month: '2026-10' }, options: { integrations }, signal: new AbortController().signal, cache, log: silent,
+    fetch: (u, init) => fetch(u, init),
+  });
+  const { default: widget } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  const out = await widget.fetch(ctx([caldav]));
+  assert.deepEqual(out.calendar.failed, []);
+  assert.deepEqual(out.calendar.events.map((e) => [e.date.slice(0, 16), e.title, e.allDay, e.color, e.source]), [
+    ['2026-10-06T17:00', 'Home: Dinner & games', false, '#FF2968FF', 'Home'],
+    ['2026-10-14T17:00', 'Home: Dinner (moved)', false, '#FF2968FF', 'Home'],
+    ['2026-10-18T00:00', 'Home: Birthday Anna', true, '#FF2968FF', 'Home'],
+    ['2026-10-20T17:00', 'Home: Dinner & games', false, '#FF2968FF', 'Home'],
+  ], 'the reminder list is left out; the moved occurrence replaces the 13th');
+  const seen = mock.requests.slice(before);
+  assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /dav/', 'PROPFIND /1234/principal/', 'PROPFIND /1234/calendars/', 'REPORT /1234/calendars/home/']);
+  assert.equal(seen[0].headers.authorization, `Basic ${Buffer.from('me@icloud.com:app-pw').toString('base64')}`);
+  assert.deepEqual(seen.map((r) => r.headers.depth), ['0', '0', '1', '1']);
+  assert.match(seen[3].body, /<c:time-range start="20260924T000000Z" end="20261108T000000Z"\/>/);
+  // the calendars are kept: the next refresh only asks for the events; a colour and calendars chosen
+  const again = await widget.fetch(ctx([{ ...caldav, color: 'violet', calendars: ['home'], params: {} }]));
+  assert.deepEqual(mock.requests.slice(before + 4).map((r) => r.route), ['REPORT /1234/calendars/home/']);
+  assert.deepEqual([again.calendar.events[0].title, again.calendar.events[0].color], ['Dinner & games', 'violet']);
+  await assert.rejects(widget.fetch(ctx([{ ...caldav, calendars: ['Work'] }])), /no integration answered/);
+  await assert.rejects(widget.fetch(ctx([{ ...caldav, password: undefined, name: 'iCloud' }])), /no integration answered \(iCloud\)/);
+  const { xmlElement, xmlText } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  assert.equal(xmlElement('<x:calendar-color>#000</x:calendar-color>', 'calendar'), null, 'calendar-color is not calendar');
+  assert.equal(xmlText('Tom &amp; Jerry &#x263A;'), 'Tom & Jerry \u263A');
+});
+
 test('calendar client: a month with dots, the chosen day\'s events, paging asks for the month; an agenda', async () => {
   const { el, window } = await renderClient('calendar', {}, '2026-10-20T12:00:00Z');
   const asked = [];

@@ -1,8 +1,8 @@
 id: calendar
 name: Calendar
-version: 0.3.0
+version: 0.4.0
 apiVersion: 2
-description: A month or an agenda with releases from Sonarr, Radarr, Lidarr and Readarr and events from iCal feeds (homepage's calendar widget).
+description: A month or an agenda with releases from Sonarr, Radarr, Lidarr and Readarr and events from iCal feeds and CalDAV accounts such as iCloud (homepage's calendar widget).
 refresh: 5m
 params: [month]   # the month the viewer pages to (YYYY-MM)
 options:
@@ -12,7 +12,8 @@ options:
   showTime: { type: boolean, default: false } # the time of today's events
   previousDays: { type: number, default: 0 }  # agenda: also the events of this many days ago
   timezone: { type: string }                  # e.g. Europe/Amsterdam; default the viewer's
-  # [{ type: sonarr|radarr|lidarr|readarr|ical, service_group, service_name | url (+ key), name, color, baseUrl, params }]
+  # [{ type: sonarr|radarr|lidarr|readarr|ical|caldav, service_group, service_name | url (+ key), name, color, baseUrl, params }]
+  # caldav: url (default iCloud), username, password (an app-specific password), calendars: [names]
   integrations: { type: list, secret: true }
 attributes:                 # public values for a service's filter: (widget.<name>)
   eventsToday: { type: number }  # events today, in the widget's timezone (UTC without one)

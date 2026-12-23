@@ -13,7 +13,18 @@ server. Or give `url` and `key` yourself. `params: { unmonitored: true }` also s
 items. An iCal integration takes the feed's `url` and a `name` (`params: { showName: true }` puts
 it before each title); for Google Calendar use **Settings > your calendar > Integrate calendar >
 Secret address in iCal format**. Repeating events are expanded (daily, weekly with days,
-monthly, yearly; with `INTERVAL`, `COUNT`, `UNTIL` and `EXDATE`).
+monthly, yearly; with `INTERVAL`, `COUNT`, `UNTIL` and `EXDATE`, and a changed occurrence
+replaces the one it moves).
+
+A **CalDAV** integration reads the calendars of an account without making anything public:
+Apple iCloud (the default `url`, `https://caldav.icloud.com`), Nextcloud
+(`https://cloud.lan/remote.php/dav`), Fastmail and others. It finds the account's event
+calendars itself, reminder lists left out, and shows all of them, each in its own colour, or only
+those named in `calendars`. For iCloud, `username` is your Apple ID and `password` an
+**app-specific password**: appleid.apple.com > **Sign-In and Security > App-Specific
+Passwords**; your own password with two-factor authentication does not work. Shared calendars
+come along. `color` gives every calendar of the integration one colour, and
+`params: { showName: true }` puts the calendar's name before each title.
 
 `timezone` sets the zone the days are counted in (default the viewer's). `showTime: true` shows
 the time of today's events.
@@ -51,4 +62,8 @@ No blocks: the calendar is drawn by the widget.
               color: zinc
               params:
                 showName: true
+            - type: caldav               # iCloud
+              username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
+              password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
+              calendars: [Home, Work]    # optional: all event calendars by default
 ```
