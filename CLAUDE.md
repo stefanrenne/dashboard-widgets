@@ -14,6 +14,7 @@ them only in a backward-compatible way.
 | Path | What |
 |---|---|
 | `widgets/<id>/` | `widget.yaml`, `server.js`, `i18n.json`, `README.md` (its docs page, rule 13), `fixture.json` (below), optionally `client.js` (its own look; mjpeg has only a `client.js`). Folder name = widget id. |
+| `widgets/<id>/docs/` | The widget's setup screenshots (rule 16), published next to its docs page. |
 | `widgets/<id>/fixture.json` | The widget's API answers per route (`"GET /api/v3/movie": ...`; `{ "_headers": {...}, "_body": ... }` for headers, `"_text"` for a plain text body), used by tests and the mock. |
 | `docs/` | The widgets part of the docs site (getdashboard.dev/widgets/): its home page (`README.md`, the list of widgets is added to it), `catalogue.md` (packages by others; a listing comes in by pull request) and `_config.yml` (their menu). A page per widget is generated from `widgets/<id>/`. Staged by the dashboard's `scripts/pages.sh` with its theme; link to the dashboard's docs with `https://getdashboard.dev/...`. |
 | `scripts/mock-homelab.mjs` | Serves the fixtures at `/<id>/...`; the tests start it, `npm run mock` too. |
@@ -76,6 +77,17 @@ them only in a backward-compatible way.
     widget (https://getdashboard.dev/configuration/filters.html#a-widgets-filter), and a widget
     that declares an option of that name takes it over, so the user loses it. Name what narrows a
     widget's own content after what it does (`level`, `include`, `search`). A test checks it.
+16. **Every widget is fully documented on https://getdashboard.dev, with screenshots.** Its page
+    (rule 13) lets someone set the widget up without searching elsewhere: every step in the
+    service, in order, with the exact menu path, and a screenshot of each step that is not
+    obvious: where the API key is, creating a token, an OAuth client or an app-specific password
+    (for `calendar`'s CalDAV: creating an app-specific password for an Apple ID). Screenshots go
+    in `widgets/<id>/docs/` as PNG and are linked from the README at the step they show:
+    `![Settings > General > API Key in Radarr](docs/api-key.png)`, the alt text naming the step.
+    They show made-up or blurred values only: no real keys, passwords, e-mail addresses, host
+    names or IP addresses. A new widget, or a changed setup step, comes with its screenshots in
+    the same commit. When a screenshot needs an account Claude cannot sign in to, ask the owner
+    for it, and list it in `todo.md` until it is there.
 
 ## Releasing
 

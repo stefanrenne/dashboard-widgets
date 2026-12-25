@@ -20,11 +20,23 @@ A **CalDAV** integration reads the calendars of an account without making anythi
 Apple iCloud (the default `url`, `https://caldav.icloud.com`), Nextcloud
 (`https://cloud.lan/remote.php/dav`), Fastmail and others. It finds the account's event
 calendars itself, reminder lists left out, and shows all of them, each in its own colour, or only
-those named in `calendars`. For iCloud, `username` is your Apple ID and `password` an
-**app-specific password**: appleid.apple.com > **Sign-In and Security > App-Specific
-Passwords**; your own password with two-factor authentication does not work. Shared calendars
-come along. `color` gives every calendar of the integration one colour, and
-`params: { showName: true }` puts the calendar's name before each title.
+those named in `calendars`. Shared calendars come along. `color` gives every calendar of the
+integration one colour, and `params: { showName: true }` puts the calendar's name before each
+title.
+
+For iCloud, `username` is your Apple ID and `password` an **app-specific password**; your own
+Apple ID password does not work (two-factor authentication refuses it):
+
+1. Sign in at [account.apple.com](https://account.apple.com) with your Apple ID.
+2. Open **Sign-In and Security > App-Specific Passwords** and choose **Generate an app-specific
+   password** (or the **+**).
+3. Give it a name you will recognise, such as `Dashboard`, and choose **Create**; confirm with
+   your Apple ID password when asked.
+4. Copy the password it shows (`xxxx-xxxx-xxxx-xxxx`): Apple shows it only once. Put it in
+   `password` through a provider or `{{DASHBOARD_VAR_...}}`, never in a file you share.
+
+Revoke it on the same page to cut the dashboard off; changing your Apple ID password revokes
+every app-specific password.
 
 `timezone` sets the zone the days are counted in (default the viewer's). `showTime: true` shows
 the time of today's events.

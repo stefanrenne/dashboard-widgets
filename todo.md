@@ -3,6 +3,14 @@
 Open work, roughly in order of value. Remove an item when it is done (the CHANGELOG records it).
 The dashboard keeps its own list: `../dashboard/todo.md`.
 
+## Documentation
+
+- [ ] **Setup screenshots for `calendar` (CalDAV)**: creating an app-specific password on
+  account.apple.com (Sign-In and Security > App-Specific Passwords), from the owner.
+- [ ] **Setup screenshots for the existing widgets** (rule 16): where the key, token or password
+  is in each service. Start with the widgets that need a token or OAuth client (`tailscale`,
+  `homeassistant`, the *arrs, `portainer`).
+
 ## README examples and fixtures
 
 
