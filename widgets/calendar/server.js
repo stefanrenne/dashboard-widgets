@@ -21,11 +21,11 @@ export function eventsOn(events, day, zone) {
 }
 const isoDay = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 
-/** The days to ask for: the month in view with a week around it, or the agenda's days. */
-export function range({ view, previousDays = 0, days = 62, month }, now = new Date()) {
-  if (view === 'agenda') {
-    const back = Math.max(0, Number(previousDays) || 0);
-    const ahead = Math.min(400, Math.max(1, Number(days) || 62));
+/** The days to ask for: the month in view with a week around it, or the days of a list (agenda: 62, birthdays: a year). */
+export function range({ view, previousDays = 0, days, month }, now = new Date()) {
+  if (view === 'agenda' || view === 'birthdays') {
+    const back = view === 'birthdays' ? 0 : Math.max(0, Number(previousDays) || 0);
+    const ahead = Math.min(400, Math.max(1, Number(days) || (view === 'birthdays' ? 366 : 62)));
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - back * DAY);
     return { start, end: new Date(start.getTime() + (back + ahead) * DAY) };
   }
@@ -281,7 +281,7 @@ export function birthdayEvents(people, { start, end }) {
       const at = Date.UTC(y, p.month - 1, day);
       if (at < start.getTime() || at >= end.getTime()) continue;
       const age = p.year && y > p.year ? y - p.year : null;
-      out.push({ date: new Date(at).toISOString(), allDay: true, title: p.name, ...(age ? { detailKey: 'turnsAge', detailVars: { age } } : {}) });
+      out.push({ date: new Date(at).toISOString(), allDay: true, title: p.name, birthday: true, ...(age ? { detailKey: 'turnsAge', detailVars: { age } } : {}) });
     }
   }
   return out;
@@ -406,6 +406,8 @@ export default {
         if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical, caldav or carddav`);
         if (!it.url) throw new Error(`integrations[${i}]: needs service_group and service_name, or url`);
         for (const e of await source(ctx, it, r)) {
+          // view: birthdays lists the birthdays of the contacts only
+          if (o.view === 'birthdays' && !e.birthday) continue;
           const at = Date.parse(e.date);
           // Radarr returns a movie when any of its dates falls in the range; keep the dates that do
           if (!Number.isFinite(at) || at < r.start.getTime() || at >= r.end.getTime()) continue;

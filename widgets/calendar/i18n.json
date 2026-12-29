@@ -8,7 +8,8 @@
     "physicalRelease": "Physical release",
     "digitalRelease": "Digital release",
     "notAnswered": "Did not answer",
-    "turnsAge": "turns {age}"
+    "turnsAge": "turns {age}",
+    "noBirthdays": "No birthdays"
   },
   "nl": {
     "previousMonth": "Vorige maand",
@@ -19,7 +20,8 @@
     "physicalRelease": "Fysieke release",
     "digitalRelease": "Digitale release",
     "notAnswered": "Gaf geen antwoord",
-    "turnsAge": "wordt {age}"
+    "turnsAge": "wordt {age}",
+    "noBirthdays": "Geen verjaardagen"
   },
   "fr": {
     "previousMonth": "Mois précédent",
@@ -30,7 +32,8 @@
     "physicalRelease": "Sortie physique",
     "digitalRelease": "Sortie numérique",
     "notAnswered": "Sans réponse",
-    "turnsAge": "a {age} ans"
+    "turnsAge": "a {age} ans",
+    "noBirthdays": "Aucun anniversaire"
   },
   "de": {
     "previousMonth": "Vorheriger Monat",
@@ -41,7 +44,8 @@
     "physicalRelease": "Disc-Release",
     "digitalRelease": "Digital-Release",
     "notAnswered": "Keine Antwort",
-    "turnsAge": "wird {age}"
+    "turnsAge": "wird {age}",
+    "noBirthdays": "Keine Geburtstage"
   },
   "es": {
     "previousMonth": "Mes anterior",
@@ -52,7 +56,8 @@
     "physicalRelease": "Edición física",
     "digitalRelease": "Estreno digital",
     "notAnswered": "Sin respuesta",
-    "turnsAge": "cumple {age}"
+    "turnsAge": "cumple {age}",
+    "noBirthdays": "Sin cumpleaños"
   },
   "ca": {
     "previousMonth": "Mes anterior",
@@ -63,7 +68,8 @@
     "physicalRelease": "Edició física",
     "digitalRelease": "Estrena digital",
     "notAnswered": "Sense resposta",
-    "turnsAge": "fa {age} anys"
+    "turnsAge": "fa {age} anys",
+    "noBirthdays": "Cap aniversari"
   },
   "he": {
     "previousMonth": "החודש הקודם",
@@ -74,7 +80,8 @@
     "physicalRelease": "הפצה פיזית",
     "digitalRelease": "הפצה דיגיטלית",
     "notAnswered": "לא ענו",
-    "turnsAge": "בן/בת {age}"
+    "turnsAge": "בן/בת {age}",
+    "noBirthdays": "אין ימי הולדת"
   },
   "hr": {
     "previousMonth": "Prethodni mjesec",
@@ -85,7 +92,8 @@
     "physicalRelease": "Fizičko izdanje",
     "digitalRelease": "Digitalno izdanje",
     "notAnswered": "Nema odgovora",
-    "turnsAge": "puni {age}"
+    "turnsAge": "puni {age}",
+    "noBirthdays": "Nema rođendana"
   },
   "hu": {
     "previousMonth": "Előző hónap",
@@ -96,7 +104,8 @@
     "physicalRelease": "Lemezes kiadás",
     "digitalRelease": "Digitális kiadás",
     "notAnswered": "Nem válaszolt",
-    "turnsAge": "{age} éves lesz"
+    "turnsAge": "{age} éves lesz",
+    "noBirthdays": "Nincs születésnap"
   },
   "it": {
     "previousMonth": "Mese precedente",
@@ -107,7 +116,8 @@
     "physicalRelease": "Uscita fisica",
     "digitalRelease": "Uscita digitale",
     "notAnswered": "Nessuna risposta",
-    "turnsAge": "compie {age} anni"
+    "turnsAge": "compie {age} anni",
+    "noBirthdays": "Nessun compleanno"
   },
   "nb-NO": {
     "previousMonth": "Forrige måned",
@@ -118,7 +128,8 @@
     "physicalRelease": "Fysisk utgivelse",
     "digitalRelease": "Digital utgivelse",
     "notAnswered": "Svarte ikke",
-    "turnsAge": "fyller {age}"
+    "turnsAge": "fyller {age}",
+    "noBirthdays": "Ingen bursdager"
   },
   "pt": {
     "previousMonth": "Mês anterior",
@@ -129,7 +140,8 @@
     "physicalRelease": "Edição física",
     "digitalRelease": "Lançamento digital",
     "notAnswered": "Sem resposta",
-    "turnsAge": "faz {age} anos"
+    "turnsAge": "faz {age} anos",
+    "noBirthdays": "Sem aniversários"
   },
   "ru": {
     "previousMonth": "Предыдущий месяц",
@@ -140,7 +152,8 @@
     "physicalRelease": "Выход на дисках",
     "digitalRelease": "Цифровой релиз",
     "notAnswered": "Нет ответа",
-    "turnsAge": "исполняется {age}"
+    "turnsAge": "исполняется {age}",
+    "noBirthdays": "Нет дней рождения"
   },
   "sv": {
     "previousMonth": "Föregående månad",
@@ -151,7 +164,8 @@
     "physicalRelease": "Fysisk utgåva",
     "digitalRelease": "Digital utgåva",
     "notAnswered": "Svarade inte",
-    "turnsAge": "fyller {age}"
+    "turnsAge": "fyller {age}",
+    "noBirthdays": "Inga födelsedagar"
   },
   "vi": {
     "previousMonth": "Tháng trước",
@@ -162,7 +176,8 @@
     "physicalRelease": "Phát hành đĩa",
     "digitalRelease": "Phát hành số",
     "notAnswered": "Không phản hồi",
-    "turnsAge": "tròn {age} tuổi"
+    "turnsAge": "tròn {age} tuổi",
+    "noBirthdays": "Không có sinh nhật"
   },
   "zh-Hans": {
     "previousMonth": "上个月",
@@ -173,7 +188,8 @@
     "physicalRelease": "实体发行",
     "digitalRelease": "数字发行",
     "notAnswered": "未响应",
-    "turnsAge": "{age} 岁生日"
+    "turnsAge": "{age} 岁生日",
+    "noBirthdays": "没有生日"
   },
   "zh-Hant": {
     "previousMonth": "上個月",
@@ -184,6 +200,7 @@
     "physicalRelease": "實體發行",
     "digitalRelease": "數位發行",
     "notAnswered": "未回應",
-    "turnsAge": "{age} 歲生日"
+    "turnsAge": "{age} 歲生日",
+    "noBirthdays": "沒有生日"
   }
 }

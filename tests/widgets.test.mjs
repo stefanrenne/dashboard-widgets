@@ -1233,6 +1233,25 @@ test('calendar: birthdays from CardDAV contacts (iCloud), with the age when the 
   assert.equal(range({ view: 'agenda' }, now).end.toISOString().slice(0, 10), '2027-03-01', 'the agenda lists 62 days by default');
   assert.equal(range({ view: 'agenda', days: 365 }, now).end.toISOString().slice(0, 10), '2027-12-29');
   assert.equal(range({ view: 'agenda', days: 5000 }, now).end.toISOString().slice(0, 10), '2028-02-02', 'at most 400 days');
+  assert.equal(range({ view: 'birthdays', previousDays: 9 }, now).end.toISOString().slice(0, 10), '2027-12-30', 'birthdays: a year ahead, none past');
+  // view: birthdays keeps the birthdays only, also when the entry has calendars too
+  const caldav = { type: 'caldav', url: `${mock.url}/calendar/dav/`, username: 'me@icloud.com', password: 'app-pw' };
+  const only = await run('calendar', { view: 'birthdays', integrations: [carddav, caldav] }, { params: { month: '2026-10' } });
+  assert.equal(only.calendar.view, 'birthdays');
+  assert.ok(only.calendar.events.every((e) => e.birthday), 'no calendar events in the birthdays list');
+});
+
+test('calendar client: view birthdays lists the coming birthdays with the age and the day', async () => {
+  const { el } = await renderClient('calendar', {}, '2026-10-18T09:00:00Z');
+  const b = (date, title, age) => ({ date, allDay: true, title, birthday: true, color: 'pink', ...(age ? { detailKey: 'turnsAge', detailVars: { age } } : {}) });
+  el.data = { blocks: [], calendar: { view: 'birthdays', maxEvents: 2, timezone: 'UTC', failed: [],
+    events: [b('2026-10-01T00:00:00.000Z', 'Past', 40), b('2026-10-18T00:00:00.000Z', 'Anna', 36), b('2026-10-25T00:00:00.000Z', 'Bob'), b('2026-11-01T00:00:00.000Z', 'Jane')] } };
+  const rows = [...el.shadowRoot.querySelectorAll('li')];
+  assert.deepEqual(rows.map((li) => li.querySelector('.t').textContent), ['Anna · turnsAge', 'Bob'], 'from today, at most maxEvents');
+  assert.ok(rows[0].classList.contains('now'), 'a birthday today stands out');
+  assert.equal(rows[0].querySelector('.d').textContent, 'today');
+  el.data = { blocks: [], calendar: { view: 'birthdays', timezone: 'UTC', failed: [], events: [] } };
+  assert.equal(el.shadowRoot.querySelector('.empty').textContent, 'noBirthdays');
 });
 
 test('calendar client: a month with dots, the chosen day\'s events, paging asks for the month; an agenda', async () => {

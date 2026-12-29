@@ -44,10 +44,11 @@ Birthdays calendar on an iPhone or Mac is made by the device from Contacts and i
 calendars, so it comes from the contacts: iCloud Contacts is the default `url`
 (`https://contacts.icloud.com`), with the same Apple ID and app-specific password as above;
 Nextcloud's is `https://cloud.lan/remote.php/dav`. The contacts are read again after an hour.
-A card of its own with `view: agenda` and `days: 365` lists the coming birthdays.
+`view: birthdays` lists the coming birthdays of a year, one row each with the name, the age
+and the day, today's marked; it leaves other events out, so it suits a card of its own.
 
-`view: agenda` lists the events of the coming `days` (default 62, at most 400), at most
-`maxEvents` of them.
+`view: agenda` lists the events of the coming `days` (default 62, at most 400; birthdays 366),
+at most `maxEvents` of them.
 
 `timezone` sets the zone the days are counted in (default the viewer's). `showTime: true` shows
 the time of today's events.
@@ -92,8 +93,7 @@ No blocks: the calendar is drawn by the widget.
     - Birthdays:
         widget:
           type: calendar
-          view: agenda
-          days: 365
+          view: birthdays
           maxEvents: 8
           integrations:
             - type: carddav              # iCloud Contacts

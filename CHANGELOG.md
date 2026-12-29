@@ -12,8 +12,10 @@ Changes to the widget collection. Each widget also has its own `version` in its 
   Every year an all-day event, with the age they turn when the year is known (not for Apple's stand-in year 1604, or any
   year before 1800). The Birthdays
   calendar of an iPhone or Mac is made from Contacts by the device, so CalDAV does not have it.
-- `calendar`: `days` sets how far ahead `view: agenda` lists (default 62, as before; at most 400),
-  e.g. `days: 365` for a year of birthdays.
+- `calendar`: `view: birthdays`, a list of the coming birthdays (a year ahead): the name, the
+  age they turn and the day, today's marked; other events are left out.
+- `calendar`: `days` sets how far ahead `view: agenda` and `view: birthdays` list (default 62, as
+  before, and 366 for birthdays; at most 400).
 
 ## [0.23.0] - 2026-12-23
 

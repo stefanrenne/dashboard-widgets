@@ -35,6 +35,7 @@ class DashCalendar extends HTMLElement {
       li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       li .d { color: var(--dash-muted); font-size: .75rem; white-space: nowrap; }
       li.done .t { opacity: .7; }
+      li.now { background: color-mix(in srgb, var(--dash-accent) 22%, transparent); font-weight: 600; }
       li a { color: inherit; }
       h4 { margin: 10px 0 2px; font-size: .75rem; font-weight: 600; color: var(--dash-muted); text-transform: capitalize; }
       h4:first-child { margin-top: 0; }
@@ -130,6 +131,7 @@ class DashCalendar extends HTMLElement {
     }
     const max = cal?.maxEvents ?? 10;
     if (cal?.view === 'agenda') this.agenda(box, byDay, today, t, lang, max, cal);
+    else if (cal?.view === 'birthdays') this.birthdays(box, events, today, t, lang, max);
     else this.month(box, byDay, today, t, lang, max, cal);
     if (cal?.failed?.length) {
       const f = document.createElement('div');
@@ -231,6 +233,29 @@ class DashCalendar extends HTMLElement {
       const empty = document.createElement('div');
       empty.className = 'empty';
       empty.textContent = t('noEvents');
+      box.append(empty);
+    }
+  }
+  /** The coming birthdays, one row each: the name, the age they turn, the day. */
+  birthdays(box, events, today, t, lang, max) {
+    const fmt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const coming = events.filter((e) => this.eventDay(e) >= today).slice(0, max);
+    const ul = document.createElement('ul');
+    for (const e of coming) {
+      const li = this.item(e, t, lang, false);
+      const day = this.eventDay(e);
+      if (day === today) li.classList.add('now');
+      const d = document.createElement('span');
+      d.className = 'd';
+      d.textContent = day === today ? t('today') : fmt.format(new Date(`${day}T00:00:00Z`));
+      li.append(d);
+      ul.append(li);
+    }
+    if (coming.length) box.append(ul);
+    else {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = t('noBirthdays');
       box.append(empty);
     }
   }
