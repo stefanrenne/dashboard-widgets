@@ -5,11 +5,20 @@ The dashboard keeps its own list: `../dashboard/todo.md`.
 
 ## Documentation
 
-- [ ] **Setup screenshots for `calendar` (CalDAV)**: creating an app-specific password on
-  account.apple.com (Sign-In and Security > App-Specific Passwords), from the owner.
-- [ ] **Setup screenshots for the existing widgets** (rule 16): where the key, token or password
-  is in each service. Start with the widgets that need a token or OAuth client (`tailscale`,
-  `homeassistant`, the *arrs, `portainer`).
+- [ ] **`calendar`: Apple screenshots** (CalDAV, iCloud), from the owner: on account.apple.com
+  1. Sign-In and Security, with App-Specific Passwords in view;
+  2. the dialog that names the new app-specific password;
+  3. the dialog that shows it (the password blurred).
+  Put them in `widgets/calendar/docs/` and link them at steps 2 to 4 of the README.
+- [ ] **`tailscale`: screenshots of the OAuth client** in the admin console (Settings > OAuth
+  clients > Generate OAuth client, the `devices:core:read` scope, the client id and secret
+  blurred). Needs a Tailscale login: from the owner.
+- [ ] **`homeassistant`: screenshots of the long-lived access token**: Profile > Security >
+  Long-lived access tokens > Create token, the name dialog and the token (blurred). Take them on a
+  throwaway Home Assistant with a made-up user, on a machine with RAM to spare: not on a
+  memory-limited container on the owner's server (a 1 GB limit made it thrash the disks).
+- [ ] **Setup screenshots for the other widgets** (rule 16): where the key, token or password is
+  in each service; the *arrs and `portainer` first.
 
 ## README examples and fixtures
 
