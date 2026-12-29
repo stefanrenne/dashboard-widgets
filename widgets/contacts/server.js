@@ -179,7 +179,7 @@ export default {
       blocks: [],
       // today in the widget's time zone: the server cannot know the viewer's
       attributes: { birthdaysToday: birthdays.filter((b) => b.date === today).length, failed: failed.length },
-      contacts: { view: o.view ?? 'birthdays', today, timezone: o.timezone ?? null, maxItems: Math.max(1, Number(o.maxItems) || 10), birthdays, failed },
+      contacts: { view: o.view ?? 'birthdays', today, days, timezone: o.timezone ?? null, maxItems: Math.max(1, Number(o.maxItems) || 10), birthdays, failed },
     };
   },
 };

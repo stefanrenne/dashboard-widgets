@@ -2,7 +2,8 @@
 
 `view: birthdays` (the default) lists the coming birthdays of your contacts, one row each with the name, the age they turn ("turns
 36", when the year is known) and the day; today's birthdays are marked. It lists the coming
-`days` (default a year, at most 400), at most `maxItems` of them.
+`days` (default a year, at most 400), at most `maxItems` of them. With `days: 1` it shows only
+today's birthdays, each large with a cake and the age they turn, or that nobody has a birthday.
 
 Birthdays come from the contacts themselves: the Birthdays calendar on an iPhone or Mac is made
 by the device from Contacts, so it is not in iCloud's calendars. An **iCloud** integration

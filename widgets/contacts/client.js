@@ -23,6 +23,13 @@ class DashContacts extends HTMLElement {
       li .d { color: var(--dash-muted); font-size: .75rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
       li.now { background: color-mix(in srgb, var(--dash-accent) 22%, transparent); font-weight: 600; }
       li.now .d, li.now .a { color: inherit; }
+      .hero { display: grid; gap: 6px; }
+      .hero .p { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--c, var(--dash-accent)) 18%, transparent); border-inline-start: 4px solid var(--c, var(--dash-accent)); }
+      .hero .cake { font-size: 2rem; line-height: 1; flex: none; }
+      .hero .n { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+      .hero .s { font-size: .8125rem; color: var(--dash-muted); }
+      .quiet { display: flex; align-items: center; gap: 8px; font-size: .8125rem; color: var(--dash-muted); }
+      .quiet .cake { font-size: 1.25rem; opacity: .5; }
       .empty, .failed { font-size: .75rem; color: var(--dash-muted); }
       .failed { margin-top: 8px; color: var(--dash-warn); }
     </style><div class="box"></div>`;
@@ -54,13 +61,47 @@ class DashContacts extends HTMLElement {
       return;
     }
     const c = this._data?.contacts;
-    this.birthdays(box, c, t, lang);
+    if (Number(c?.days) === 1) this.todayOnly(box, c, t);
+    else this.birthdays(box, c, t, lang);
     if (c?.failed?.length) {
       const f = document.createElement('div');
       f.className = 'failed';
       f.textContent = `${t('notAnswered')}: ${c.failed.join(', ')}`;
       box.append(f);
     }
+  }
+  /** days: 1, only today: each birthday large, with a cake and the age they turn. */
+  todayOnly(box, c, t) {
+    const today = this.dayKey(new Date(), c?.timezone);
+    const now = (c?.birthdays ?? []).filter((b) => b.date === today).slice(0, c?.maxItems ?? 10);
+    const cake = (cls) => { const s = document.createElement('span'); s.className = cls; s.setAttribute('aria-hidden', 'true'); s.textContent = '🎂'; return s; };
+    if (!now.length) {
+      const q = document.createElement('div');
+      q.className = 'quiet';
+      const text = document.createElement('span');
+      text.textContent = t('noBirthdaysToday');
+      q.append(cake('cake'), text);
+      box.append(q);
+      return;
+    }
+    const hero = document.createElement('div');
+    hero.className = 'hero';
+    for (const b of now) {
+      const p = document.createElement('div');
+      p.className = 'p';
+      p.style.setProperty('--c', color(b.color));
+      const words = document.createElement('div');
+      const n = document.createElement('div');
+      n.className = 'n';
+      n.textContent = b.name;
+      const s = document.createElement('div');
+      s.className = 's';
+      s.textContent = b.age ? t('turnsAgeToday', { age: b.age }) : t('birthdayToday');
+      words.append(n, s);
+      p.append(cake('cake'), words);
+      hero.append(p);
+    }
+    box.append(hero);
   }
   /** view: birthdays, one row each: the name, the age they turn, the day. */
   birthdays(box, c, t, lang) {

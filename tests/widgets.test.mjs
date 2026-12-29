@@ -1237,6 +1237,7 @@ test('contacts: birthdays from iCloud (CardDAV), the age when the year is known,
   const out = await widget.fetch(ctx({ integrations: [carddav] }));
   assert.deepEqual(out.contacts.failed, []);
   assert.equal(out.contacts.view, 'birthdays', 'the default view');
+  assert.equal(out.contacts.days, 366);
   const seen = mock.requests.slice(before);
   assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /dav/', 'PROPFIND /dav/5678/principal/', 'PROPFIND /dav/5678/carddavhome/', 'REPORT /dav/5678/carddavhome/card/']);
   assert.equal(seen[0].headers.authorization, `Basic ${Buffer.from('me@icloud.com:app-pw').toString('base64')}`);
@@ -1271,6 +1272,13 @@ test('contacts client: the coming birthdays with the age and the day, today mark
   assert.match(el.shadowRoot.querySelector('.failed').textContent, /Work/);
   el.data = { blocks: [], contacts: { timezone: 'UTC', birthdays: [], failed: [] } };
   assert.equal(el.shadowRoot.querySelector('.empty').textContent, 'noBirthdays');
+  // days: 1 shows today's birthdays large, with the age, or that there are none
+  el.data = { blocks: [], contacts: { days: 1, timezone: 'UTC', failed: [], birthdays: [b('2026-10-18', 'Anna', 36), b('2026-10-18', 'Bob'), b('2026-10-19', 'Tomorrow')] } };
+  assert.equal(el.shadowRoot.querySelector('li'), null, 'no list');
+  assert.deepEqual([...el.shadowRoot.querySelectorAll('.hero .p')].map((p) => [p.querySelector('.n').textContent, p.querySelector('.s').textContent]),
+    [['Anna', 'turnsAgeToday'], ['Bob', 'birthdayToday']]);
+  el.data = { blocks: [], contacts: { days: 1, timezone: 'UTC', failed: [], birthdays: [] } };
+  assert.equal(el.shadowRoot.querySelector('.quiet').textContent.replace('🎂', ''), 'noBirthdaysToday');
 });
 
 test('calendar client: a month with dots, the chosen day\'s events, paging asks for the month; an agenda', async () => {

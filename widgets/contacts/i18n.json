@@ -4,118 +4,169 @@
     "tomorrow": "Tomorrow",
     "turnsAge": "turns {age}",
     "noBirthdays": "No birthdays",
-    "notAnswered": "Did not answer"
+    "notAnswered": "Did not answer",
+    "turnsAgeToday": "Turns {age} today",
+    "birthdayToday": "Birthday today",
+    "noBirthdaysToday": "No birthdays today"
   },
   "nl": {
     "today": "Vandaag",
     "tomorrow": "Morgen",
     "turnsAge": "wordt {age}",
     "noBirthdays": "Geen verjaardagen",
-    "notAnswered": "Gaf geen antwoord"
+    "notAnswered": "Gaf geen antwoord",
+    "turnsAgeToday": "Wordt vandaag {age}",
+    "birthdayToday": "Vandaag jarig",
+    "noBirthdaysToday": "Niemand jarig vandaag"
   },
   "fr": {
     "today": "Aujourd’hui",
     "tomorrow": "Demain",
     "turnsAge": "a {age} ans",
     "noBirthdays": "Aucun anniversaire",
-    "notAnswered": "Sans réponse"
+    "notAnswered": "Sans réponse",
+    "turnsAgeToday": "A {age} ans aujourd’hui",
+    "birthdayToday": "Anniversaire aujourd’hui",
+    "noBirthdaysToday": "Aucun anniversaire"
   },
   "de": {
     "today": "Heute",
     "tomorrow": "Morgen",
     "turnsAge": "wird {age}",
     "noBirthdays": "Keine Geburtstage",
-    "notAnswered": "Keine Antwort"
+    "notAnswered": "Keine Antwort",
+    "turnsAgeToday": "Wird heute {age}",
+    "birthdayToday": "Hat heute Geburtstag",
+    "noBirthdaysToday": "Heute keine Geburtstage"
   },
   "es": {
     "today": "Hoy",
     "tomorrow": "Mañana",
     "turnsAge": "cumple {age}",
     "noBirthdays": "Sin cumpleaños",
-    "notAnswered": "Sin respuesta"
+    "notAnswered": "Sin respuesta",
+    "turnsAgeToday": "Cumple {age} hoy",
+    "birthdayToday": "Cumpleaños hoy",
+    "noBirthdaysToday": "Hoy no hay cumpleaños"
   },
   "ca": {
     "today": "Avui",
     "tomorrow": "Demà",
     "turnsAge": "fa {age} anys",
     "noBirthdays": "Cap aniversari",
-    "notAnswered": "Sense resposta"
+    "notAnswered": "Sense resposta",
+    "turnsAgeToday": "Fa {age} anys avui",
+    "birthdayToday": "Aniversari avui",
+    "noBirthdaysToday": "Avui cap aniversari"
   },
   "he": {
     "today": "היום",
     "tomorrow": "מחר",
     "turnsAge": "בן/בת {age}",
     "noBirthdays": "אין ימי הולדת",
-    "notAnswered": "לא ענו"
+    "notAnswered": "לא ענו",
+    "turnsAgeToday": "בן/בת {age} היום",
+    "birthdayToday": "יום הולדת היום",
+    "noBirthdaysToday": "אין ימי הולדת היום"
   },
   "hr": {
     "today": "Danas",
     "tomorrow": "Sutra",
     "turnsAge": "puni {age}",
     "noBirthdays": "Nema rođendana",
-    "notAnswered": "Nema odgovora"
+    "notAnswered": "Nema odgovora",
+    "turnsAgeToday": "Danas puni {age}",
+    "birthdayToday": "Danas ima rođendan",
+    "noBirthdaysToday": "Danas nema rođendana"
   },
   "hu": {
     "today": "Ma",
     "tomorrow": "Holnap",
     "turnsAge": "{age} éves lesz",
     "noBirthdays": "Nincs születésnap",
-    "notAnswered": "Nem válaszolt"
+    "notAnswered": "Nem válaszolt",
+    "turnsAgeToday": "Ma {age} éves",
+    "birthdayToday": "Ma ünnepel",
+    "noBirthdaysToday": "Ma nincs születésnap"
   },
   "it": {
     "today": "Oggi",
     "tomorrow": "Domani",
     "turnsAge": "compie {age} anni",
     "noBirthdays": "Nessun compleanno",
-    "notAnswered": "Nessuna risposta"
+    "notAnswered": "Nessuna risposta",
+    "turnsAgeToday": "Compie {age} anni oggi",
+    "birthdayToday": "Compleanno oggi",
+    "noBirthdaysToday": "Nessun compleanno oggi"
   },
   "nb-NO": {
     "today": "I dag",
     "tomorrow": "I morgen",
     "turnsAge": "fyller {age}",
     "noBirthdays": "Ingen bursdager",
-    "notAnswered": "Svarte ikke"
+    "notAnswered": "Svarte ikke",
+    "turnsAgeToday": "Fyller {age} i dag",
+    "birthdayToday": "Har bursdag i dag",
+    "noBirthdaysToday": "Ingen bursdager i dag"
   },
   "pt": {
     "today": "Hoje",
     "tomorrow": "Amanhã",
     "turnsAge": "faz {age} anos",
     "noBirthdays": "Sem aniversários",
-    "notAnswered": "Sem resposta"
+    "notAnswered": "Sem resposta",
+    "turnsAgeToday": "Faz {age} anos hoje",
+    "birthdayToday": "Aniversário hoje",
+    "noBirthdaysToday": "Nenhum aniversário hoje"
   },
   "ru": {
     "today": "Сегодня",
     "tomorrow": "Завтра",
     "turnsAge": "исполняется {age}",
     "noBirthdays": "Нет дней рождения",
-    "notAnswered": "Нет ответа"
+    "notAnswered": "Нет ответа",
+    "turnsAgeToday": "Сегодня {age} лет",
+    "birthdayToday": "Сегодня день рождения",
+    "noBirthdaysToday": "Сегодня никто"
   },
   "sv": {
     "today": "Idag",
     "tomorrow": "I morgon",
     "turnsAge": "fyller {age}",
     "noBirthdays": "Inga födelsedagar",
-    "notAnswered": "Svarade inte"
+    "notAnswered": "Svarade inte",
+    "turnsAgeToday": "Fyller {age} i dag",
+    "birthdayToday": "Fyller år i dag",
+    "noBirthdaysToday": "Inga födelsedagar i dag"
   },
   "vi": {
     "today": "Hôm nay",
     "tomorrow": "Ngày mai",
     "turnsAge": "tròn {age} tuổi",
     "noBirthdays": "Không có sinh nhật",
-    "notAnswered": "Không phản hồi"
+    "notAnswered": "Không phản hồi",
+    "turnsAgeToday": "Hôm nay tròn {age} tuổi",
+    "birthdayToday": "Sinh nhật hôm nay",
+    "noBirthdaysToday": "Hôm nay không ai"
   },
   "zh-Hans": {
     "today": "今天",
     "tomorrow": "明天",
     "turnsAge": "{age} 岁生日",
     "noBirthdays": "没有生日",
-    "notAnswered": "未响应"
+    "notAnswered": "未响应",
+    "turnsAgeToday": "今天 {age} 岁生日",
+    "birthdayToday": "今天生日",
+    "noBirthdaysToday": "今天没有生日"
   },
   "zh-Hant": {
     "today": "今天",
     "tomorrow": "明天",
     "turnsAge": "{age} 歲生日",
     "noBirthdays": "沒有生日",
-    "notAnswered": "未回應"
+    "notAnswered": "未回應",
+    "turnsAgeToday": "今天 {age} 歲生日",
+    "birthdayToday": "今天生日",
+    "noBirthdaysToday": "今天沒有生日"
   }
 }

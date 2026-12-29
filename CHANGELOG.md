@@ -4,6 +4,10 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Added
+- `contacts`: with `days: 1` only today's birthdays, each large with a cake and the age they
+  turn ("Turns 36 today"), or "No birthdays today", instead of the list.
+
 ## [0.24.0] - 2026-12-29
 
 ### Added
