@@ -1,5 +1,5 @@
 {
- "_note": "A CardDAV account as iCloud Contacts answers: principal, address book home, one address book with three contacts (a year, Apple's omitted year, vCard 4's --MMDD and only N).",
+ "_note": "A CardDAV account as iCloud Contacts answers: principal, address book home, one address book with three contacts (a year, Apple's omitted year, vCard 4's --MMDD and only N). Google Contacts under /google: the token endpoint and the People API's connections.",
  "routes": {
   "PROPFIND /dav/": {
    "_headers": {
@@ -24,6 +24,68 @@
     "content-type": "application/xml; charset=utf-8"
    },
    "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/contacts/dav/5678/carddavhome/card/a.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Anna de Vries&#13;\nN:de Vries;Anna;;;&#13;\nBDAY:1990-10-18&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/contacts/dav/5678/carddavhome/card/b.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Bob&#13;\nitem1.BDAY;X-APPLE-OMIT-YEAR=1604;VALUE=date:1604-10-25&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/contacts/dav/5678/carddavhome/card/c.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nN:Doe;Jane;;;&#13;\nBDAY:--1101&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "POST /google/token": {
+   "access_token": "test-google-access",
+   "expires_in": 3599,
+   "token_type": "Bearer",
+   "scope": "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts.readonly"
+  },
+  "GET /google/v1/people/me/connections": {
+   "connections": [
+    {
+     "resourceName": "people/c1",
+     "names": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "displayName": "Carla Smit"
+      }
+     ],
+     "birthdays": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "date": {
+        "year": 1984,
+        "month": 10,
+        "day": 20
+       }
+      }
+     ]
+    },
+    {
+     "resourceName": "people/c2",
+     "names": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "displayName": "Dirk"
+      }
+     ],
+     "birthdays": [
+      {
+       "date": {
+        "month": 11,
+        "day": 3
+       }
+      }
+     ]
+    },
+    {
+     "resourceName": "people/c3",
+     "names": [
+      {
+       "displayName": "No Birthday"
+      }
+     ]
+    }
+   ],
+   "totalPeople": 3,
+   "totalItems": 3
   }
  }
 }

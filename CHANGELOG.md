@@ -4,6 +4,14 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Added
+- `calendar`, `contacts`: `type: google` for Google Calendar (the calendars ticked in its list,
+  or those named in `calendars`) and the birthdays of Google Contacts, with an OAuth client of
+  your own and a refresh token (`clientId`, `clientSecret`, `refreshToken`; one serves both
+  widgets). The widgets renew the access token themselves; a revoked or expired refresh token
+  shows as `Google token answered 400 (invalid_grant)`. The READMEs walk through the Google Cloud
+  console and the OAuth 2.0 Playground.
+
 ## [0.25.0] - 2026-12-29
 
 ### Added

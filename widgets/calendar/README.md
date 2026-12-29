@@ -38,6 +38,41 @@ Apple ID password does not work (two-factor authentication refuses it):
 Revoke it on the same page to cut the dashboard off; changing your Apple ID password revokes
 every app-specific password.
 
+A **Google** integration (`type: google`) reads Google Calendar: the calendars ticked in its list
+(or those named in `calendars`), each in its own colour; repeating events come expanded from
+Google. (A single calendar also works without OAuth through its secret address in iCal format,
+as `type: ical` above.)
+
+For Google, the widget needs an OAuth client of your own and a refresh token: Google takes no
+password for calendars and contacts. Once, in about fifteen minutes (one client and one refresh
+token serve the Calendar and Contacts widgets both):
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project (the
+   project menu at the top > **New project**), for example `Dashboard`.
+2. **APIs & Services > Library**: enable the **Google Calendar API** and the **People API**.
+3. **Google Auth Platform** (APIs & Services > OAuth consent screen) > **Get started**: an app
+   name such as `Dashboard`, your address as the support and contact address, audience
+   **External**.
+4. **Audience**: choose **Publish app** so the status is **In production**. In **Testing**,
+   Google's refresh tokens stop working after seven days. Your app is not verified by Google;
+   for your own account that is fine.
+5. **Clients > Create client**: type **Web application**, and under **Authorized redirect URIs**
+   add `https://developers.google.com/oauthplayground`. Copy the **Client ID** and the
+   **Client secret**.
+6. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). Under the gear
+   (top right) tick **Use your own OAuth credentials** and fill in the client ID and secret.
+7. In **Step 1**, type these scopes in the box (separated by a space) and choose **Authorize
+   APIs**: `https://www.googleapis.com/auth/calendar.readonly
+   https://www.googleapis.com/auth/contacts.readonly`. Sign in with your Google account; at
+   "Google hasn't verified this app" choose **Advanced > Go to Dashboard**, and allow both.
+8. In **Step 2**, choose **Exchange authorization code for tokens** and copy the **Refresh
+   token**. Put `clientId`, `clientSecret` and `refreshToken` in a provider or
+   `{{DASHBOARD_VAR_...}}`, never in a file you share.
+
+The widget gets a short-lived access token with the refresh token itself and renews it. It only
+reads. Remove its access at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
+to cut the dashboard off.
+
 Birthdays come from your contacts, not from a calendar (an iPhone or Mac makes its Birthdays
 calendar from Contacts itself): the [Contacts](https://getdashboard.dev/widgets/collection/contacts.html) widget lists them, with the same
 Apple ID and app-specific password.
@@ -85,4 +120,8 @@ No blocks: the calendar is drawn by the widget.
               username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
               password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
               calendars: [Home, Work]    # optional: all event calendars by default
+            - type: google
+              clientId: "{{DASHBOARD_VAR_GOOGLE_CLIENT_ID}}"
+              clientSecret: "{{DASHBOARD_VAR_GOOGLE_CLIENT_SECRET}}"
+              refreshToken: "{{DASHBOARD_VAR_GOOGLE_REFRESH_TOKEN}}"
 ```

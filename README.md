@@ -32,14 +32,14 @@ Every widget has its own page with setup, fields and options on the
 | `bookorbit` | books, authors, reading, finished; series, storage via `fields` | `url`, `username`, `password` |
 | `button` | a button that opens a link or runs a script or shell command on the server (card or header) | `text`, `href`, `script`, `command`, `timeout`, `inheritEnv`, `user` |
 | `caddy` | upstreams, requests, failed requests | `url` (admin API) |
-| `calendar` | a month or an agenda with Sonarr, Radarr, Lidarr, Readarr, iCal and iCloud (CalDAV) events | `view`, `firstDayInWeek`, `maxEvents`, `showTime`, `previousDays`, `days`, `timezone`, `integrations` |
+| `calendar` | a month or an agenda with Sonarr, Radarr, Lidarr, Readarr, iCal, iCloud (CalDAV) and Google Calendar events | `view`, `firstDayInWeek`, `maxEvents`, `showTime`, `previousDays`, `days`, `timezone`, `integrations` |
 | `calibreweb` | books, authors, categories, series | `url`, `username`, `password` |
 | `changedetectionio` | unseen changes, watches | `url`, `key` |
 | `channelsdvrserver` | shows, recordings, scheduled, passes | `url` |
 | `checkmk` | services and hosts with problems | `url`, `site`, `username`, `password` |
 | `cloudflared` | tunnel status, origin IP | `accountid`, `tunnelid`, `key` |
 | `coinmarketcap` | a row per cryptocurrency with price and change | `key`, `symbols` or `slugs`, `currency`, `defaultinterval` |
-| `contacts` | the coming birthdays of your iCloud (CardDAV) contacts, with their age | `days`, `maxItems`, `timezone`, `integrations` |
+| `contacts` | the coming birthdays of your iCloud, Google or CardDAV contacts, with their age | `days`, `maxItems`, `timezone`, `integrations` |
 | `crowdsec` | alerts (24 hours), active bans | `url`, `username`, `password` |
 | `custom-api` | fields from any JSON API, as homepage's customapi | `url`, `method`, `headers`, `body`, `display`, `mappings` |
 | `datetime` | the current date and time (header) | `locale`, `dateStyle`, `timeStyle` |

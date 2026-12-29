@@ -1,5 +1,5 @@
 {
- "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list).",
+ "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list). Google Calendar under /google: the token endpoint, the calendar list and two calendars' events.",
  "routes": {
   "GET /api/v3/calendar": [
    {
@@ -62,6 +62,97 @@
     "content-type": "application/xml; charset=utf-8"
    },
    "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/1234/calendars/home/d1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\">BEGIN:VCALENDAR&#13;\nVERSION:2.0&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nSUMMARY:Dinner &amp; games&#13;\nDTSTART;TZID=Europe/Amsterdam:20261006T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261006T210000&#13;\nRRULE:FREQ=WEEKLY;COUNT=3&#13;\nEND:VEVENT&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nRECURRENCE-ID;TZID=Europe/Amsterdam:20261013T190000&#13;\nSUMMARY:Dinner (moved)&#13;\nDTSTART;TZID=Europe/Amsterdam:20261014T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261014T210000&#13;\nEND:VEVENT&#13;\nEND:VCALENDAR&#13;\n</C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/1234/calendars/home/b1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><![CDATA[BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:b1\r\nSUMMARY:Birthday Anna\r\nDTSTART;VALUE=DATE:20261018\r\nDTEND;VALUE=DATE:20261019\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n]]></C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "POST /google/token": {
+   "access_token": "test-google-access",
+   "expires_in": 3599,
+   "token_type": "Bearer",
+   "scope": "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts.readonly"
+  },
+  "GET /google/calendar/v3/users/me/calendarList": {
+   "kind": "calendar#calendarList",
+   "items": [
+    {
+     "id": "me@example.com",
+     "summary": "me@example.com",
+     "summaryOverride": "Me",
+     "primary": true,
+     "selected": true,
+     "backgroundColor": "#9fe1e7",
+     "accessRole": "owner"
+    },
+    {
+     "id": "family@group.calendar.google.com",
+     "summary": "Family",
+     "selected": true,
+     "backgroundColor": "#f83a22",
+     "accessRole": "writer"
+    },
+    {
+     "id": "nl.dutch#holiday@group.v.calendar.google.com",
+     "summary": "Holidays in the Netherlands",
+     "backgroundColor": "#16a765",
+     "accessRole": "reader"
+    }
+   ]
+  },
+  "GET /google/calendar/v3/calendars/me%40example.com/events": {
+   "kind": "calendar#events",
+   "items": [
+    {
+     "id": "e1",
+     "status": "confirmed",
+     "summary": "Dentist",
+     "htmlLink": "https://www.google.com/calendar/event?eid=e1",
+     "start": {
+      "dateTime": "2026-10-07T09:30:00+02:00"
+     },
+     "end": {
+      "dateTime": "2026-10-07T10:00:00+02:00"
+     }
+    },
+    {
+     "id": "e2",
+     "status": "cancelled",
+     "summary": "Gone",
+     "start": {
+      "dateTime": "2026-10-08T09:30:00+02:00"
+     }
+    }
+   ]
+  },
+  "GET /google/calendar/v3/calendars/family%40group.calendar.google.com/events": {
+   "kind": "calendar#events",
+   "items": [
+    {
+     "id": "f1",
+     "status": "confirmed",
+     "summary": "Autumn holiday",
+     "htmlLink": "https://www.google.com/calendar/event?eid=f1",
+     "start": {
+      "date": "2026-10-19"
+     },
+     "end": {
+      "date": "2026-10-24"
+     }
+    }
+   ]
+  },
+  "GET /google/calendar/v3/calendars/nl.dutch%23holiday%40group.v.calendar.google.com/events": {
+   "kind": "calendar#events",
+   "items": [
+    {
+     "id": "h1",
+     "status": "confirmed",
+     "summary": "Halloween",
+     "start": {
+      "date": "2026-10-31"
+     },
+     "end": {
+      "date": "2026-11-01"
+     }
+    }
+   ]
   }
  }
 }

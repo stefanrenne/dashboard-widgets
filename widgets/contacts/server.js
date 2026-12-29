@@ -1,12 +1,12 @@
-// Contacts: the coming birthdays of your contacts, from iCloud Contacts (type: icloud) or any
-// CardDAV server (type: carddav), with the age they turn when the year is known. The address
+// Contacts: the coming birthdays of your contacts, from iCloud Contacts (type: icloud), any
+// CardDAV server (type: carddav) or Google Contacts (type: google, OAuth with a refresh token), with the age they turn when the year is known. The address
 // books are found from the account, as a CardDAV client does; client.js draws the list.
 
 const DAY = 86400_000;
 const ICLOUD = 'https://contacts.icloud.com';
 const CARD_NS = 'xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"';
 const DISCOVERY = 3600_000; // the contacts are read again after an hour
-const COLORS = { icloud: 'pink', carddav: 'pink' };
+const COLORS = { icloud: 'pink', carddav: 'pink', google: 'blue' };
 
 /** A day "2026-10-23" in a time zone (UTC when it is not set or not known). */
 export function dayIn(date, zone) {
@@ -143,7 +143,69 @@ export async function davBirthdays(ctx, it) {
 }
 
 
-const TYPES = ['icloud', 'carddav'];
+// ---------------------------------------------------------------- Google (OAuth 2.0)
+
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
+
+/**
+ * An access token for a Google integration from its refresh token (kept until it expires).
+ * `url` (tests) replaces Google's hosts, the token endpoint included.
+ */
+async function googleToken(ctx, it, fresh = false) {
+  if (!it.clientId || !it.clientSecret || !it.refreshToken) throw new Error(`${it.name ?? 'Google'}: needs clientId, clientSecret and refreshToken`);
+  const key = `google token ${it.clientId} ${it.refreshToken.slice(-8)}`;
+  const cached = ctx.cache?.get(key);
+  if (!fresh && cached && cached.until > Date.now()) return cached.token;
+  const res = await ctx.fetch(it.url ? `${String(it.url).replace(/\/+$/, '')}/token` : GOOGLE_TOKEN, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+    body: new URLSearchParams({ client_id: it.clientId, client_secret: it.clientSecret, refresh_token: it.refreshToken, grant_type: 'refresh_token' }).toString(),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.access_token) {
+    // invalid_grant: the refresh token was revoked, or expired (an app left in Testing)
+    throw new Error(`Google token answered ${res.ok ? 401 : res.status}${body?.error ? ` (${body.error})` : ''}`);
+  }
+  const life = Number(body.expires_in) > 0 ? Number(body.expires_in) * 1000 : 3600_000;
+  ctx.cache?.set(key, { token: body.access_token, until: Date.now() + life - 60_000 });
+  return body.access_token;
+}
+
+/** GET a Google API as JSON, with a new token once on a 401; `what` names it in errors. */
+async function googleGet(ctx, it, url, what) {
+  const ask = async (fresh) => ctx.fetch(url, { headers: { accept: 'application/json', authorization: `Bearer ${await googleToken(ctx, it, fresh)}` } });
+  let res = await ask(false);
+  if (res.status === 401) res = await ask(true);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    // e.g. 403 (SERVICE_DISABLED): the API is not enabled in the Google Cloud project
+    const reason = body?.error?.details?.find?.((d) => d.reason)?.reason ?? body?.error?.status;
+    throw new Error(`${what} answered ${res.status}${reason ? ` (${reason})` : ''}`);
+  }
+  return res.json();
+}
+
+/** Everyone with a birthday in the Google account's contacts (People API). */
+export async function googleBirthdays(ctx, it) {
+  const api = String(it.url ?? 'https://people.googleapis.com').replace(/\/+$/, '');
+  const people = [];
+  let page = null;
+  for (let n = 0; n < 20; n++) {
+    const q = new URLSearchParams({ personFields: 'names,birthdays', pageSize: '1000', ...(page ? { pageToken: page } : {}) });
+    const body = await googleGet(ctx, it, `${api}/v1/people/me/connections?${q}`, 'Google People');
+    for (const p of body.connections ?? []) {
+      const name = p.names?.find((x) => x.metadata?.primary)?.displayName ?? p.names?.[0]?.displayName;
+      const date = p.birthdays?.find((b) => b.date?.month && b.date?.day)?.date;
+      if (!name || !date) continue;
+      people.push({ name, month: date.month, day: date.day, year: date.year && date.year >= 1800 ? date.year : null });
+    }
+    page = body.nextPageToken;
+    if (!page) break;
+  }
+  return people;
+}
+
+const TYPES = ['icloud', 'carddav', 'google'];
 
 export default {
   async fetch(ctx) {
@@ -158,13 +220,13 @@ export default {
       const it = raw?.type === 'icloud' ? { ...raw, url: raw.url ?? ICLOUD } : raw;
       const label = it?.name ?? it?.type ?? `integrations[${i}]`;
       try {
-        if (!TYPES.includes(it?.type)) throw new Error(`integrations[${i}]: type must be icloud or carddav`);
-        if (!it.url) throw new Error(`integrations[${i}]: carddav needs url`);
-        if (!it.username || !it.password) throw new Error(`${label}: needs username and password`);
-        const key = `contacts ${it.url} ${it.username}`;
+        if (!TYPES.includes(it?.type)) throw new Error(`integrations[${i}]: type must be icloud, carddav or google`);
+        if (!it.url && it.type === 'carddav') throw new Error(`integrations[${i}]: carddav needs url`);
+        if (it.type !== 'google' && (!it.username || !it.password)) throw new Error(`${label}: needs username and password`);
+        const key = it.type === 'google' ? `contacts google ${it.clientId} ${String(it.refreshToken ?? '').slice(-8)}` : `contacts ${it.url} ${it.username}`;
         let found = ctx.cache?.get(key);
         if (!found || found.until <= Date.now()) {
-          found = { people: await davBirthdays(ctx, it), until: Date.now() + DISCOVERY };
+          found = { people: await (it.type === 'google' ? googleBirthdays(ctx, it) : davBirthdays(ctx, it)), until: Date.now() + DISCOVERY };
           ctx.cache?.set(key, found);
         }
         for (const b of upcoming(found.people, today, days)) birthdays.push({ ...b, color: it.color ?? COLORS[it.type], source: label });

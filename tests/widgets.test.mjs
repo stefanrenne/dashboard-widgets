@@ -1260,6 +1260,59 @@ test('contacts: birthdays from iCloud (CardDAV), the age when the year is known,
   await assert.rejects(widget.fetch(ctx({ integrations: [{ type: 'icloud', name: 'Y' }] })), /no integration answered \(Y\)/, 'username and password');
 });
 
+test('calendar: type google, the calendars ticked in Google Calendar or named, with a token from the refresh token', async () => {
+  const google = { type: 'google', url: `${mock.url}/calendar/google`, clientId: 'cid', clientSecret: 'cs', refreshToken: 'rt-123456789', params: { showName: true } };
+  const { default: widget } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  const cache = new Map();
+  const ctx = (integrations) => ({ apiVersion: 2, instanceId: 't', params: { month: '2026-10' }, options: { integrations }, signal: new AbortController().signal, cache, log: silent, fetch: (u, i) => fetch(u, i) });
+  const before = mock.requests.length;
+  const out = await widget.fetch(ctx([google]));
+  assert.deepEqual(out.calendar.failed, []);
+  assert.deepEqual(out.calendar.events.map((e) => [e.date.slice(0, 16), e.title, e.allDay, e.color, e.source]), [
+    ['2026-10-07T07:30', 'Me: Dentist', false, '#9fe1e7', 'Me'],
+    ['2026-10-19T00:00', 'Family: Autumn holiday', true, '#f83a22', 'Family'],
+  ], 'cancelled events and calendars not ticked are left out; summaryOverride names a calendar');
+  const seen = mock.requests.slice(before);
+  const token = seen.find((r) => r.route === 'POST /google/token');
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(token.body)), { client_id: 'cid', client_secret: 'cs', refresh_token: 'rt-123456789', grant_type: 'refresh_token' });
+  const events = seen.find((r) => r.route === 'GET /google/calendar/v3/calendars/me%40example.com/events');
+  assert.equal(events.headers.authorization, 'Bearer test-google-access');
+  assert.deepEqual([events.query.timeMin, events.query.timeMax, events.query.singleEvents], ['2026-09-24T00:00:00.000Z', '2026-11-08T00:00:00.000Z', 'true']);
+  // the token and the calendar list are kept; a calendar named is shown, ticked or not
+  const again = await widget.fetch(ctx([{ ...google, calendars: ['holidays in the netherlands'], params: {} }]));
+  assert.deepEqual(again.calendar.events.map((e) => e.title), ['Halloween']);
+  assert.deepEqual(mock.requests.slice(before + seen.length).map((r) => r.route), ['GET /google/calendar/v3/calendars/nl.dutch%23holiday%40group.v.calendar.google.com/events']);
+  await assert.rejects(widget.fetch(ctx([{ type: 'google', name: 'G', clientId: 'cid' }])), /no integration answered \(G\)/, 'clientId, clientSecret and refreshToken');
+});
+
+test('contacts: type google, birthdays from Google Contacts (People API); a revoked refresh token says so', async () => {
+  const google = { type: 'google', url: `${mock.url}/contacts/google`, clientId: 'cid', clientSecret: 'cs', refreshToken: 'rt', name: 'Google' };
+  const { default: widget, upcoming } = await import(path.join(WIDGETS, 'contacts', 'server.js'));
+  const ctx = (integrations, fetcher = (u, i) => fetch(u, i)) => ({ apiVersion: 2, instanceId: 't', params: {}, options: { integrations, days: 366 }, signal: new AbortController().signal, cache: new Map(), log: silent, fetch: fetcher });
+  const before = mock.requests.length;
+  const out = await widget.fetch(ctx([google]));
+  assert.deepEqual(out.contacts.failed, []);
+  assert.deepEqual(out.contacts.birthdays.map((b) => b.name).sort(), ['Carla Smit', 'Dirk'], 'a contact without a birthday is left out');
+  assert.ok(out.contacts.birthdays.every((b) => b.color === 'blue' && b.source === 'Google'));
+  const people = mock.requests.slice(before).find((r) => r.route === 'GET /google/v1/people/me/connections');
+  assert.deepEqual([people.query.personFields, people.headers.authorization], ['names,birthdays', 'Bearer test-google-access']);
+  assert.deepEqual(upcoming([{ name: 'Carla Smit', year: 1984, month: 10, day: 20 }], '2026-10-01', 30), [{ date: '2026-10-20', name: 'Carla Smit', age: 42 }]);
+  // a 401 gets one new token; a refresh token Google no longer takes names the reason
+  const calls = [];
+  let tokens = 0;
+  const stub = async (u, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${new URL(u).pathname}`);
+    if (String(u).endsWith('/token')) return Response.json({ access_token: `t${++tokens}`, expires_in: 3600 });
+    return init.headers.authorization === 'Bearer t1' ? new Response('', { status: 401 }) : Response.json({ connections: [] });
+  };
+  await widget.fetch(ctx([google], stub));
+  assert.deepEqual(calls, ['POST /contacts/google/token', 'GET /contacts/google/v1/people/me/connections', 'POST /contacts/google/token', 'GET /contacts/google/v1/people/me/connections']);
+  const warned = [];
+  const revoked = { ...ctx([google], async () => Response.json({ error: 'invalid_grant', error_description: 'Token has been expired or revoked.' }, { status: 400 })), log: { ...silent, warn: (m) => warned.push(m) } };
+  await assert.rejects(widget.fetch(revoked), /no integration answered/);
+  assert.deepEqual(warned, ['Google token answered 400 (invalid_grant)']);
+});
+
 test('contacts client: the coming birthdays with the age and the day, today marked, at most maxItems', async () => {
   const { el } = await renderClient('contacts', {}, '2026-10-18T09:00:00Z');
   const b = (date, name, age = null) => ({ date, name, age, color: 'pink' });

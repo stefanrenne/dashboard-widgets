@@ -1,6 +1,6 @@
 // Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs), iCal feeds
-// and CalDAV accounts (type icloud, or caldav for Nextcloud, Fastmail: their calendars found from the
-// account), for the month in view (or the agenda's days), as homepage's calendar widget. An
+// CalDAV accounts (type icloud, or caldav for Nextcloud, Fastmail: their calendars found from the
+// account) and Google Calendar (type google, OAuth with a refresh token), for the month in view (or the agenda's days), as homepage's calendar widget. An
 // integration points to a service with service_group and service_name (the dashboard fills in
 // its url and key) or gives url and key itself. client.js draws the month or the agenda.
 
@@ -233,9 +233,51 @@ const CALENDAR_QUERY = ({ start, end }) => `<?xml version="1.0" encoding="utf-8"
   + `<c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${davTime(start)}" end="${davTime(end)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
 const DISCOVERY = 3600_000; // the calendars are looked up again after an hour
 
+// ---------------------------------------------------------------- Google (OAuth 2.0)
+
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
+
+/**
+ * An access token for a Google integration from its refresh token (kept until it expires).
+ * `url` (tests) replaces Google's hosts, the token endpoint included.
+ */
+async function googleToken(ctx, it, fresh = false) {
+  if (!it.clientId || !it.clientSecret || !it.refreshToken) throw new Error(`${it.name ?? 'Google'}: needs clientId, clientSecret and refreshToken`);
+  const key = `google token ${it.clientId} ${it.refreshToken.slice(-8)}`;
+  const cached = ctx.cache?.get(key);
+  if (!fresh && cached && cached.until > Date.now()) return cached.token;
+  const res = await ctx.fetch(it.url ? `${String(it.url).replace(/\/+$/, '')}/token` : GOOGLE_TOKEN, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+    body: new URLSearchParams({ client_id: it.clientId, client_secret: it.clientSecret, refresh_token: it.refreshToken, grant_type: 'refresh_token' }).toString(),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.access_token) {
+    // invalid_grant: the refresh token was revoked, or expired (an app left in Testing)
+    throw new Error(`Google token answered ${res.ok ? 401 : res.status}${body?.error ? ` (${body.error})` : ''}`);
+  }
+  const life = Number(body.expires_in) > 0 ? Number(body.expires_in) * 1000 : 3600_000;
+  ctx.cache?.set(key, { token: body.access_token, until: Date.now() + life - 60_000 });
+  return body.access_token;
+}
+
+/** GET a Google API as JSON, with a new token once on a 401; `what` names it in errors. */
+async function googleGet(ctx, it, url, what) {
+  const ask = async (fresh) => ctx.fetch(url, { headers: { accept: 'application/json', authorization: `Bearer ${await googleToken(ctx, it, fresh)}` } });
+  let res = await ask(false);
+  if (res.status === 401) res = await ask(true);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    // e.g. 403 (SERVICE_DISABLED): the API is not enabled in the Google Cloud project
+    const reason = body?.error?.details?.find?.((d) => d.reason)?.reason ?? body?.error?.status;
+    throw new Error(`${what} answered ${res.status}${reason ? ` (${reason})` : ''}`);
+  }
+  return res.json();
+}
+
 // ---------------------------------------------------------------- integrations
 
-const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc', caldav: 'sky', icloud: 'sky' };
+const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc', caldav: 'sky', icloud: 'sky', google: 'blue' };
 
 async function arr(ctx, it, version, path, { start, end }, extra) {
   const url = new URL(`${String(it.url).replace(/\/+$/, '')}/api/${version}/${path}`);
@@ -278,6 +320,50 @@ const SOURCES = {
     if (!res.ok) throw new Error(`${it.name ?? 'ical'} answered ${res.status}`);
     return icalEvents(await res.text(), r, it.params?.showName && it.name ? it.name : null);
   },
+  async google(ctx, it, r) {
+    const api = String(it.url ?? 'https://www.googleapis.com').replace(/\/+$/, '');
+    const key = `google calendars ${it.clientId} ${String(it.refreshToken ?? '').slice(-8)}`;
+    let found = ctx.cache?.get(key);
+    if (!found || found.until <= Date.now()) {
+      const list = await googleGet(ctx, it, `${api}/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250`, 'Google Calendar');
+      found = {
+        calendars: (list.items ?? []).filter((c) => !c.hidden && !c.deleted)
+          .map((c) => ({ id: c.id, name: c.summaryOverride ?? c.summary ?? c.id, color: /^#[0-9a-f]{3,8}$/i.test(c.backgroundColor ?? '') ? c.backgroundColor : null, shown: c.selected === true || c.primary === true })),
+        until: Date.now() + DISCOVERY,
+      };
+      ctx.cache?.set(key, found);
+    }
+    // the calendars named, else those shown in Google Calendar (ticked in its list)
+    const wanted = Array.isArray(it.calendars) ? it.calendars.map((n) => String(n).toLowerCase()) : null;
+    const calendars = found.calendars.filter((c) => (wanted ? wanted.includes(String(c.name).toLowerCase()) : c.shown));
+    if (wanted && calendars.length === 0) throw new Error(`${it.name ?? 'Google'}: none of the calendars ${it.calendars.join(', ')} (there are ${found.calendars.map((c) => c.name).join(', ')})`);
+    try {
+      const lists = await Promise.all(calendars.map(async (cal) => {
+        const out = [];
+        let page = null;
+        for (let n = 0; n < 5; n++) {
+          const q = new URLSearchParams({ timeMin: r.start.toISOString(), timeMax: r.end.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500', ...(page ? { pageToken: page } : {}) });
+          const body = await googleGet(ctx, it, `${api}/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events?${q}`, 'Google Calendar');
+          for (const e of body.items ?? []) {
+            if (e.status === 'cancelled' || !e.start) continue;
+            const allDay = Boolean(e.start.date);
+            out.push({
+              date: allDay ? `${e.start.date}T00:00:00.000Z` : e.start.dateTime, allDay,
+              title: it.params?.showName ? `${cal.name}: ${e.summary ?? ''}` : e.summary ?? '',
+              url: e.htmlLink ?? null, color: it.color ?? cal.color, source: cal.name,
+            });
+          }
+          page = body.nextPageToken;
+          if (!page) break;
+        }
+        return out;
+      }));
+      return lists.flat();
+    } catch (err) {
+      ctx.cache?.delete(key);
+      throw err;
+    }
+  },
   async caldav(ctx, it, r) {
     if (!it.username || !it.password) throw new Error(`${it.name ?? 'CalDAV'}: needs username and password`);
     const key = `caldav ${it.url} ${it.username}`;
@@ -316,8 +402,8 @@ export default {
       if (it?.type === 'icloud' || it?.type === 'caldav') it = { ...it, url: it.url ?? ICLOUD };
       const source = SOURCES[it?.type === 'icloud' ? 'caldav' : it?.type];
       try {
-        if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical, icloud or caldav`);
-        if (!it.url) throw new Error(`integrations[${i}]: needs service_group and service_name, or url`);
+        if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical, icloud, caldav or google`);
+        if (!it.url && it.type !== 'google') throw new Error(`integrations[${i}]: needs service_group and service_name, or url`);
         for (const e of await source(ctx, it, r)) {
           const at = Date.parse(e.date);
           // Radarr returns a movie when any of its dates falls in the range; keep the dates that do
