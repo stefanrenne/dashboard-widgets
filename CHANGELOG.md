@@ -4,6 +4,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-29
+
 ### Added
 - `calendar`, `contacts`: `type: google` for Google Calendar (the calendars ticked in its list,
   or those named in `calendars`) and the birthdays of Google Contacts, with an OAuth client of
