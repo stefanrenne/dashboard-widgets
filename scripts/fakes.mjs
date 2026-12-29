@@ -222,6 +222,10 @@ export function exampleOptions({ mockUrl, fakes }) {
       { type: 'radarr', url: `${mock.url}/calendar`, key: 'k' },
       { type: 'ical', url: `${mock.url}/calendar/family.ics`, name: 'Family', color: 'zinc' },
     ] },
+    // a year ahead, so the docs image always has the fixture's birthdays (October, November)
+    contacts: { days: 366, integrations: [
+      { type: 'carddav', url: `${mock.url}/contacts/dav/`, username: 'me@example.com', password: 'app-pw' },
+    ] },
     openweathermap: { latitude: 52.37, longitude: 4.89, apiKey: 'test-key', units: 'metric', cache: 5 },
     stocks: { watchlist: ['AAPL'], apiKey: 'test-key', color: true, cache: 1 },
     uptimekuma: { slug: 'home' },

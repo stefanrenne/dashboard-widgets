@@ -1,0 +1,15 @@
+id: contacts
+name: Contacts
+version: 0.1.0
+apiVersion: 2
+description: The coming birthdays of your contacts from iCloud Contacts or another CardDAV server, with the age they turn.
+refresh: 30m
+options:
+  days: { type: number, default: 366 }        # the days ahead it lists (at most 400)
+  maxItems: { type: number, default: 10 }     # birthdays listed at most
+  timezone: { type: string }                  # e.g. Europe/Amsterdam; default the viewer's
+  # [{ type: icloud|carddav, url (carddav; icloud: https://contacts.icloud.com), username, password, name, color }]
+  integrations: { type: list, secret: true }
+attributes:                 # public values for a service's filter: (widget.<name>)
+  birthdaysToday: { type: number }  # birthdays today, in the widget's timezone (UTC without one)
+  failed: { type: number }          # integrations that did not answer

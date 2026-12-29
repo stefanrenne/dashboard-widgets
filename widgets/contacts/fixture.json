@@ -1,0 +1,29 @@
+{
+ "_note": "A CardDAV account as iCloud Contacts answers: principal, address book home, one address book with three contacts (a year, Apple's omitted year, vCard 4's --MMDD and only N).",
+ "routes": {
+  "PROPFIND /dav/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/contacts/dav/</href><propstat><prop><current-user-principal><href>/contacts/dav/5678/principal/</href></current-user-principal></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /dav/5678/principal/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/contacts/dav/5678/principal/</href><propstat><prop><addressbook-home-set xmlns=\"urn:ietf:params:xml:ns:carddav\"><href xmlns=\"DAV:\">/contacts/dav/5678/carddavhome/</href></addressbook-home-set></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /dav/5678/carddavhome/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/contacts/dav/5678/carddavhome/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/contacts/dav/5678/carddavhome/card/</href><propstat><prop><resourcetype><collection/><A:addressbook xmlns:A=\"urn:ietf:params:xml:ns:carddav\"/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "REPORT /dav/5678/carddavhome/card/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/contacts/dav/5678/carddavhome/card/a.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Anna de Vries&#13;\nN:de Vries;Anna;;;&#13;\nBDAY:1990-10-18&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/contacts/dav/5678/carddavhome/card/b.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Bob&#13;\nitem1.BDAY;X-APPLE-OMIT-YEAR=1604;VALUE=date:1604-10-25&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/contacts/dav/5678/carddavhome/card/c.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nN:Doe;Jane;;;&#13;\nBDAY:--1101&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  }
+ }
+}

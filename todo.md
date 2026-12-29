@@ -9,7 +9,8 @@ The dashboard keeps its own list: `../dashboard/todo.md`.
   1. Sign-In and Security, with App-Specific Passwords in view;
   2. the dialog that names the new app-specific password;
   3. the dialog that shows it (the password blurred).
-  Put them in `widgets/calendar/docs/` and link them at steps 2 to 4 of the README.
+  Put them in `widgets/calendar/docs/` and `widgets/contacts/docs/` and link them at steps 2 to 4
+  of both READMEs (the same steps).
 - [ ] **`tailscale`: screenshots of the OAuth client** in the admin console (Settings > OAuth
   clients > Generate OAuth client, the `devices:core:read` scope, the client id and secret
   blurred). Needs a Tailscale login: from the owner.

@@ -282,9 +282,9 @@ test('unraid: a server without array disks (pools only) gets no array blocks', a
 // the options the dashboard would give it (scripts/readme-example.mjs), pointed at the mock.
 // Widgets that do not speak HTTP to their service get the address of their fake on top
 // (and the login the fake checks); calendar's integrations name services, which the dashboard
-// resolves; kubernetes needs a cluster and ping a host that answers.
+// resolves, and contacts' iCloud is pointed at the mock; kubernetes needs a cluster and ping a host that answers.
 test('README examples run on their fixture', async () => {
-  const PROTOCOL = ['apcups', 'gamedig', 'jdownloader', 'minecraft', 'urbackup', 'docker', 'calendar'];
+  const PROTOCOL = ['apcups', 'gamedig', 'jdownloader', 'minecraft', 'urbackup', 'docker', 'calendar', 'contacts'];
   const ELSEWHERE = ['kubernetes', 'kubernetes-pods', 'ping'];
   const failed = [];
   for (const id of IDS) {
@@ -1211,46 +1211,64 @@ test('calendar: a CalDAV account (iCloud): calendars found from the account, eve
   assert.equal(xmlText('Tom &amp; Jerry &#x263A;'), 'Tom & Jerry \u263A');
 });
 
-test('calendar: birthdays from CardDAV contacts (iCloud), with the age when the year is known; agenda days', async () => {
-  const carddav = { type: 'carddav', url: `${mock.url}/calendar/card/`, username: 'me@icloud.com', password: 'app-pw', name: 'Birthdays' };
-  const before = mock.requests.length;
-  const out = await run('calendar', { integrations: [carddav] }, { params: { month: '2026-10' } });
-  assert.deepEqual(out.calendar.failed, []);
-  assert.deepEqual(out.calendar.events.map((e) => [e.date.slice(0, 10), e.title, e.allDay, e.detailKey ?? null, e.detailVars?.age ?? null, e.color]), [
-    ['2026-10-18', 'Anna de Vries', true, 'turnsAge', 36, 'pink'],
-    ['2026-10-25', 'Bob', true, null, null, 'pink'],
-    ['2026-11-01', 'Jane Doe', true, null, null, 'pink'],
-  ], 'Apple\'s year 1604 and vCard 4\'s --MMDD have no age; a name from N when there is no FN');
-  const seen = mock.requests.slice(before);
-  assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /card/', 'PROPFIND /card/5678/principal/', 'PROPFIND /card/5678/carddavhome/', 'REPORT /card/5678/carddavhome/card/']);
-  assert.match(seen[3].body, /<card:prop-filter name="BDAY"\/>/);
-  const { birthdayEvents, range, birthday } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
-  assert.deepEqual(birthday({ value: '1604-03-12', params: { VALUE: 'date' } }), { year: null, month: 3, day: 12 }, 'Apple\'s 1604 without the parameter is no year either');
-  assert.deepEqual(birthday({ value: '19851231' }), { year: 1985, month: 12, day: 31 });
-  const leap = birthdayEvents([{ name: 'Leap', year: 1992, month: 2, day: 29 }], { start: new Date('2027-01-01'), end: new Date('2029-01-01') });
-  assert.deepEqual(leap.map((e) => [e.date.slice(0, 10), e.detailVars.age]), [['2027-02-28', 35], ['2028-02-29', 36]]);
+test('calendar: type icloud is CalDAV at iCloud', async () => {
+  const { default: widget } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  const asked = [];
+  const out = await widget.fetch({
+    apiVersion: 2, instanceId: 't', params: { month: '2026-10' }, signal: new AbortController().signal, cache: new Map(), log: silent,
+    options: { integrations: [{ type: 'icloud', username: 'me@icloud.com', password: 'app-pw', name: 'iCloud' }] },
+    fetch: async (u, init) => { asked.push(`${init.method} ${u}`); return new Response('', { status: 401 }); },
+  }).catch((err) => err);
+  assert.deepEqual(asked, ['PROPFIND https://caldav.icloud.com/']);
+  assert.match(out.message, /no integration answered \(iCloud\)/);
+  const { range } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
   const now = new Date('2026-12-29T10:00:00Z');
   assert.equal(range({ view: 'agenda' }, now).end.toISOString().slice(0, 10), '2027-03-01', 'the agenda lists 62 days by default');
   assert.equal(range({ view: 'agenda', days: 365 }, now).end.toISOString().slice(0, 10), '2027-12-29');
   assert.equal(range({ view: 'agenda', days: 5000 }, now).end.toISOString().slice(0, 10), '2028-02-02', 'at most 400 days');
-  assert.equal(range({ view: 'birthdays', previousDays: 9 }, now).end.toISOString().slice(0, 10), '2027-12-30', 'birthdays: a year ahead, none past');
-  // view: birthdays keeps the birthdays only, also when the entry has calendars too
-  const caldav = { type: 'caldav', url: `${mock.url}/calendar/dav/`, username: 'me@icloud.com', password: 'app-pw' };
-  const only = await run('calendar', { view: 'birthdays', integrations: [carddav, caldav] }, { params: { month: '2026-10' } });
-  assert.equal(only.calendar.view, 'birthdays');
-  assert.ok(only.calendar.events.every((e) => e.birthday), 'no calendar events in the birthdays list');
 });
 
-test('calendar client: view birthdays lists the coming birthdays with the age and the day', async () => {
-  const { el } = await renderClient('calendar', {}, '2026-10-18T09:00:00Z');
-  const b = (date, title, age) => ({ date, allDay: true, title, birthday: true, color: 'pink', ...(age ? { detailKey: 'turnsAge', detailVars: { age } } : {}) });
-  el.data = { blocks: [], calendar: { view: 'birthdays', maxEvents: 2, timezone: 'UTC', failed: [],
-    events: [b('2026-10-01T00:00:00.000Z', 'Past', 40), b('2026-10-18T00:00:00.000Z', 'Anna', 36), b('2026-10-25T00:00:00.000Z', 'Bob'), b('2026-11-01T00:00:00.000Z', 'Jane')] } };
+test('contacts: birthdays from iCloud (CardDAV), the age when the year is known, read once an hour', async () => {
+  const carddav = { type: 'carddav', url: `${mock.url}/contacts/dav/`, username: 'me@icloud.com', password: 'app-pw', name: 'Family' };
+  const { default: widget, upcoming, birthday } = await import(path.join(WIDGETS, 'contacts', 'server.js'));
+  const before = mock.requests.length;
+  const cache = new Map();
+  const ctx = (options) => ({ apiVersion: 2, instanceId: 't', params: {}, options, signal: new AbortController().signal, cache, log: silent, fetch: (u, i) => fetch(u, i) });
+  const out = await widget.fetch(ctx({ integrations: [carddav] }));
+  assert.deepEqual(out.contacts.failed, []);
+  const seen = mock.requests.slice(before);
+  assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /dav/', 'PROPFIND /dav/5678/principal/', 'PROPFIND /dav/5678/carddavhome/', 'REPORT /dav/5678/carddavhome/card/']);
+  assert.equal(seen[0].headers.authorization, `Basic ${Buffer.from('me@icloud.com:app-pw').toString('base64')}`);
+  assert.match(seen[3].body, /<card:prop-filter name="BDAY"\/>/);
+  const names = out.contacts.birthdays.map((b) => b.name).sort();
+  assert.deepEqual(names, ['Anna de Vries', 'Bob', 'Jane Doe'], 'a name from N when there is no FN');
+  assert.ok(out.contacts.birthdays.every((b) => b.color === 'pink' && b.source === 'Family'));
+  assert.equal(typeof out.attributes.birthdaysToday, 'number');
+  await widget.fetch(ctx({ integrations: [carddav] }));
+  assert.equal(mock.requests.length, before + 4, 'the contacts are kept');
+  // the year: known, Apple's 1604 (with or without its parameter), vCard 4's --MMDD
+  assert.deepEqual(birthday({ value: '1990-10-18' }), { year: 1990, month: 10, day: 18 });
+  assert.deepEqual(birthday({ value: '1604-10-25', params: { 'X-APPLE-OMIT-YEAR': '1604' } }), { year: null, month: 10, day: 25 });
+  assert.deepEqual(birthday({ value: '1604-03-12', params: { VALUE: 'date' } }), { year: null, month: 3, day: 12 });
+  assert.deepEqual(birthday({ value: '--1101' }), { year: null, month: 11, day: 1 });
+  const people = [{ name: 'Anna', year: 1990, month: 10, day: 18 }, { name: 'Bob', year: null, month: 10, day: 25 }, { name: 'Leap', year: 1992, month: 2, day: 29 }];
+  assert.deepEqual(upcoming(people, '2026-10-18', 8), [{ date: '2026-10-18', name: 'Anna', age: 36 }, { date: '2026-10-25', name: 'Bob', age: null }], 'today counts, the 8th day does not');
+  assert.deepEqual(upcoming(people, '2027-02-01', 400).filter((b) => b.name === 'Leap'), [{ date: '2027-02-28', name: 'Leap', age: 35 }, { date: '2028-02-29', name: 'Leap', age: 36 }]);
+  await assert.rejects(widget.fetch(ctx({ integrations: [{ type: 'carddav', name: 'X', username: 'u', password: 'p' }] })), /no integration answered \(X\)/, 'carddav needs a url');
+  await assert.rejects(widget.fetch(ctx({ integrations: [{ type: 'icloud', name: 'Y' }] })), /no integration answered \(Y\)/, 'username and password');
+});
+
+test('contacts client: the coming birthdays with the age and the day, today marked, at most maxItems', async () => {
+  const { el } = await renderClient('contacts', {}, '2026-10-18T09:00:00Z');
+  const b = (date, name, age = null) => ({ date, name, age, color: 'pink' });
+  el.data = { blocks: [], contacts: { timezone: 'UTC', maxItems: 3, failed: ['Work'],
+    birthdays: [b('2026-10-01', 'Past', 40), b('2026-10-18', 'Anna', 36), b('2026-10-19', 'Bob'), b('2026-11-01', 'Jane', 50), b('2026-11-02', 'Later')] } };
   const rows = [...el.shadowRoot.querySelectorAll('li')];
-  assert.deepEqual(rows.map((li) => li.querySelector('.t').textContent), ['Anna · turnsAge', 'Bob'], 'from today, at most maxEvents');
-  assert.ok(rows[0].classList.contains('now'), 'a birthday today stands out');
-  assert.equal(rows[0].querySelector('.d').textContent, 'today');
-  el.data = { blocks: [], calendar: { view: 'birthdays', timezone: 'UTC', failed: [], events: [] } };
+  assert.deepEqual(rows.map((li) => [li.querySelector('.t').textContent, li.querySelector('.a')?.textContent ?? null, li.querySelector('.d').textContent]),
+    [['Anna', 'turnsAge', 'today'], ['Bob', null, 'tomorrow'], ['Jane', 'turnsAge', rows[2].querySelector('.d').textContent]]);
+  assert.ok(rows[0].classList.contains('now') && !rows[1].classList.contains('now'));
+  assert.match(el.shadowRoot.querySelector('.failed').textContent, /Work/);
+  el.data = { blocks: [], contacts: { timezone: 'UTC', birthdays: [], failed: [] } };
   assert.equal(el.shadowRoot.querySelector('.empty').textContent, 'noBirthdays');
 });
 

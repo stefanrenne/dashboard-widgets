@@ -7,9 +7,7 @@
     "inCinemas": "In cinemas",
     "physicalRelease": "Physical release",
     "digitalRelease": "Digital release",
-    "notAnswered": "Did not answer",
-    "turnsAge": "turns {age}",
-    "noBirthdays": "No birthdays"
+    "notAnswered": "Did not answer"
   },
   "nl": {
     "previousMonth": "Vorige maand",
@@ -19,9 +17,7 @@
     "inCinemas": "In de bioscoop",
     "physicalRelease": "Fysieke release",
     "digitalRelease": "Digitale release",
-    "notAnswered": "Gaf geen antwoord",
-    "turnsAge": "wordt {age}",
-    "noBirthdays": "Geen verjaardagen"
+    "notAnswered": "Gaf geen antwoord"
   },
   "fr": {
     "previousMonth": "Mois précédent",
@@ -31,9 +27,7 @@
     "inCinemas": "Au cinéma",
     "physicalRelease": "Sortie physique",
     "digitalRelease": "Sortie numérique",
-    "notAnswered": "Sans réponse",
-    "turnsAge": "a {age} ans",
-    "noBirthdays": "Aucun anniversaire"
+    "notAnswered": "Sans réponse"
   },
   "de": {
     "previousMonth": "Vorheriger Monat",
@@ -43,9 +37,7 @@
     "inCinemas": "Im Kino",
     "physicalRelease": "Disc-Release",
     "digitalRelease": "Digital-Release",
-    "notAnswered": "Keine Antwort",
-    "turnsAge": "wird {age}",
-    "noBirthdays": "Keine Geburtstage"
+    "notAnswered": "Keine Antwort"
   },
   "es": {
     "previousMonth": "Mes anterior",
@@ -55,9 +47,7 @@
     "inCinemas": "En cines",
     "physicalRelease": "Edición física",
     "digitalRelease": "Estreno digital",
-    "notAnswered": "Sin respuesta",
-    "turnsAge": "cumple {age}",
-    "noBirthdays": "Sin cumpleaños"
+    "notAnswered": "Sin respuesta"
   },
   "ca": {
     "previousMonth": "Mes anterior",
@@ -67,9 +57,7 @@
     "inCinemas": "Als cinemes",
     "physicalRelease": "Edició física",
     "digitalRelease": "Estrena digital",
-    "notAnswered": "Sense resposta",
-    "turnsAge": "fa {age} anys",
-    "noBirthdays": "Cap aniversari"
+    "notAnswered": "Sense resposta"
   },
   "he": {
     "previousMonth": "החודש הקודם",
@@ -79,9 +67,7 @@
     "inCinemas": "בבתי הקולנוע",
     "physicalRelease": "הפצה פיזית",
     "digitalRelease": "הפצה דיגיטלית",
-    "notAnswered": "לא ענו",
-    "turnsAge": "בן/בת {age}",
-    "noBirthdays": "אין ימי הולדת"
+    "notAnswered": "לא ענו"
   },
   "hr": {
     "previousMonth": "Prethodni mjesec",
@@ -91,9 +77,7 @@
     "inCinemas": "U kinima",
     "physicalRelease": "Fizičko izdanje",
     "digitalRelease": "Digitalno izdanje",
-    "notAnswered": "Nema odgovora",
-    "turnsAge": "puni {age}",
-    "noBirthdays": "Nema rođendana"
+    "notAnswered": "Nema odgovora"
   },
   "hu": {
     "previousMonth": "Előző hónap",
@@ -103,9 +87,7 @@
     "inCinemas": "Moziban",
     "physicalRelease": "Lemezes kiadás",
     "digitalRelease": "Digitális kiadás",
-    "notAnswered": "Nem válaszolt",
-    "turnsAge": "{age} éves lesz",
-    "noBirthdays": "Nincs születésnap"
+    "notAnswered": "Nem válaszolt"
   },
   "it": {
     "previousMonth": "Mese precedente",
@@ -115,9 +97,7 @@
     "inCinemas": "Al cinema",
     "physicalRelease": "Uscita fisica",
     "digitalRelease": "Uscita digitale",
-    "notAnswered": "Nessuna risposta",
-    "turnsAge": "compie {age} anni",
-    "noBirthdays": "Nessun compleanno"
+    "notAnswered": "Nessuna risposta"
   },
   "nb-NO": {
     "previousMonth": "Forrige måned",
@@ -127,9 +107,7 @@
     "inCinemas": "På kino",
     "physicalRelease": "Fysisk utgivelse",
     "digitalRelease": "Digital utgivelse",
-    "notAnswered": "Svarte ikke",
-    "turnsAge": "fyller {age}",
-    "noBirthdays": "Ingen bursdager"
+    "notAnswered": "Svarte ikke"
   },
   "pt": {
     "previousMonth": "Mês anterior",
@@ -139,9 +117,7 @@
     "inCinemas": "Nos cinemas",
     "physicalRelease": "Edição física",
     "digitalRelease": "Lançamento digital",
-    "notAnswered": "Sem resposta",
-    "turnsAge": "faz {age} anos",
-    "noBirthdays": "Sem aniversários"
+    "notAnswered": "Sem resposta"
   },
   "ru": {
     "previousMonth": "Предыдущий месяц",
@@ -151,9 +127,7 @@
     "inCinemas": "В кино",
     "physicalRelease": "Выход на дисках",
     "digitalRelease": "Цифровой релиз",
-    "notAnswered": "Нет ответа",
-    "turnsAge": "исполняется {age}",
-    "noBirthdays": "Нет дней рождения"
+    "notAnswered": "Нет ответа"
   },
   "sv": {
     "previousMonth": "Föregående månad",
@@ -163,9 +137,7 @@
     "inCinemas": "På bio",
     "physicalRelease": "Fysisk utgåva",
     "digitalRelease": "Digital utgåva",
-    "notAnswered": "Svarade inte",
-    "turnsAge": "fyller {age}",
-    "noBirthdays": "Inga födelsedagar"
+    "notAnswered": "Svarade inte"
   },
   "vi": {
     "previousMonth": "Tháng trước",
@@ -175,9 +147,7 @@
     "inCinemas": "Ra rạp",
     "physicalRelease": "Phát hành đĩa",
     "digitalRelease": "Phát hành số",
-    "notAnswered": "Không phản hồi",
-    "turnsAge": "tròn {age} tuổi",
-    "noBirthdays": "Không có sinh nhật"
+    "notAnswered": "Không phản hồi"
   },
   "zh-Hans": {
     "previousMonth": "上个月",
@@ -187,9 +157,7 @@
     "inCinemas": "院线上映",
     "physicalRelease": "实体发行",
     "digitalRelease": "数字发行",
-    "notAnswered": "未响应",
-    "turnsAge": "{age} 岁生日",
-    "noBirthdays": "没有生日"
+    "notAnswered": "未响应"
   },
   "zh-Hant": {
     "previousMonth": "上個月",
@@ -199,8 +167,6 @@
     "inCinemas": "院線上映",
     "physicalRelease": "實體發行",
     "digitalRelease": "數位發行",
-    "notAnswered": "未回應",
-    "turnsAge": "{age} 歲生日",
-    "noBirthdays": "沒有生日"
+    "notAnswered": "未回應"
   }
 }

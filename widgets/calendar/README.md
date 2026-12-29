@@ -16,8 +16,8 @@ Secret address in iCal format**. Repeating events are expanded (daily, weekly wi
 monthly, yearly; with `INTERVAL`, `COUNT`, `UNTIL` and `EXDATE`, and a changed occurrence
 replaces the one it moves).
 
-A **CalDAV** integration reads the calendars of an account without making anything public:
-Apple iCloud (the default `url`, `https://caldav.icloud.com`), Nextcloud
+An **iCloud** integration (`type: icloud`) reads the calendars of your Apple ID without making
+anything public; `type: caldav` does the same for another CalDAV server with its `url`: Nextcloud
 (`https://cloud.lan/remote.php/dav`), Fastmail and others. It finds the account's event
 calendars itself, reminder lists left out, and shows all of them, each in its own colour, or only
 those named in `calendars`. Shared calendars come along. `color` gives every calendar of the
@@ -38,17 +38,12 @@ Apple ID password does not work (two-factor authentication refuses it):
 Revoke it on the same page to cut the dashboard off; changing your Apple ID password revokes
 every app-specific password.
 
-A **CardDAV** integration (`type: carddav`) shows the **birthdays** of your contacts, as
-all-day events every year with the age they turn when the year is known ("turns 36"). The
-Birthdays calendar on an iPhone or Mac is made by the device from Contacts and is not in iCloud's
-calendars, so it comes from the contacts: iCloud Contacts is the default `url`
-(`https://contacts.icloud.com`), with the same Apple ID and app-specific password as above;
-Nextcloud's is `https://cloud.lan/remote.php/dav`. The contacts are read again after an hour.
-`view: birthdays` lists the coming birthdays of a year, one row each with the name, the age
-and the day, today's marked; it leaves other events out, so it suits a card of its own.
+Birthdays come from your contacts, not from a calendar (an iPhone or Mac makes its Birthdays
+calendar from Contacts itself): the [Contacts](https://getdashboard.dev/widgets/collection/contacts.html) widget lists them, with the same
+Apple ID and app-specific password.
 
-`view: agenda` lists the events of the coming `days` (default 62, at most 400; birthdays 366),
-at most `maxEvents` of them.
+`view: agenda` lists the events of the coming `days` (default 62, at most 400), at most
+`maxEvents` of them.
 
 `timezone` sets the zone the days are counted in (default the viewer's). `showTime: true` shows
 the time of today's events.
@@ -86,18 +81,8 @@ No blocks: the calendar is drawn by the widget.
               color: zinc
               params:
                 showName: true
-            - type: caldav               # iCloud
+            - type: icloud
               username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
               password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
               calendars: [Home, Work]    # optional: all event calendars by default
-    - Birthdays:
-        widget:
-          type: calendar
-          view: birthdays
-          maxEvents: 8
-          integrations:
-            - type: carddav              # iCloud Contacts
-              username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
-              password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
-              name: Birthdays
 ```

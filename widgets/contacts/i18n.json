@@ -1,0 +1,121 @@
+{
+  "en": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "turnsAge": "turns {age}",
+    "noBirthdays": "No birthdays",
+    "notAnswered": "Did not answer"
+  },
+  "nl": {
+    "today": "Vandaag",
+    "tomorrow": "Morgen",
+    "turnsAge": "wordt {age}",
+    "noBirthdays": "Geen verjaardagen",
+    "notAnswered": "Gaf geen antwoord"
+  },
+  "fr": {
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "turnsAge": "a {age} ans",
+    "noBirthdays": "Aucun anniversaire",
+    "notAnswered": "Sans réponse"
+  },
+  "de": {
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "turnsAge": "wird {age}",
+    "noBirthdays": "Keine Geburtstage",
+    "notAnswered": "Keine Antwort"
+  },
+  "es": {
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "turnsAge": "cumple {age}",
+    "noBirthdays": "Sin cumpleaños",
+    "notAnswered": "Sin respuesta"
+  },
+  "ca": {
+    "today": "Avui",
+    "tomorrow": "Demà",
+    "turnsAge": "fa {age} anys",
+    "noBirthdays": "Cap aniversari",
+    "notAnswered": "Sense resposta"
+  },
+  "he": {
+    "today": "היום",
+    "tomorrow": "מחר",
+    "turnsAge": "בן/בת {age}",
+    "noBirthdays": "אין ימי הולדת",
+    "notAnswered": "לא ענו"
+  },
+  "hr": {
+    "today": "Danas",
+    "tomorrow": "Sutra",
+    "turnsAge": "puni {age}",
+    "noBirthdays": "Nema rođendana",
+    "notAnswered": "Nema odgovora"
+  },
+  "hu": {
+    "today": "Ma",
+    "tomorrow": "Holnap",
+    "turnsAge": "{age} éves lesz",
+    "noBirthdays": "Nincs születésnap",
+    "notAnswered": "Nem válaszolt"
+  },
+  "it": {
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "turnsAge": "compie {age} anni",
+    "noBirthdays": "Nessun compleanno",
+    "notAnswered": "Nessuna risposta"
+  },
+  "nb-NO": {
+    "today": "I dag",
+    "tomorrow": "I morgen",
+    "turnsAge": "fyller {age}",
+    "noBirthdays": "Ingen bursdager",
+    "notAnswered": "Svarte ikke"
+  },
+  "pt": {
+    "today": "Hoje",
+    "tomorrow": "Amanhã",
+    "turnsAge": "faz {age} anos",
+    "noBirthdays": "Sem aniversários",
+    "notAnswered": "Sem resposta"
+  },
+  "ru": {
+    "today": "Сегодня",
+    "tomorrow": "Завтра",
+    "turnsAge": "исполняется {age}",
+    "noBirthdays": "Нет дней рождения",
+    "notAnswered": "Нет ответа"
+  },
+  "sv": {
+    "today": "Idag",
+    "tomorrow": "I morgon",
+    "turnsAge": "fyller {age}",
+    "noBirthdays": "Inga födelsedagar",
+    "notAnswered": "Svarade inte"
+  },
+  "vi": {
+    "today": "Hôm nay",
+    "tomorrow": "Ngày mai",
+    "turnsAge": "tròn {age} tuổi",
+    "noBirthdays": "Không có sinh nhật",
+    "notAnswered": "Không phản hồi"
+  },
+  "zh-Hans": {
+    "today": "今天",
+    "tomorrow": "明天",
+    "turnsAge": "{age} 岁生日",
+    "noBirthdays": "没有生日",
+    "notAnswered": "未响应"
+  },
+  "zh-Hant": {
+    "today": "今天",
+    "tomorrow": "明天",
+    "turnsAge": "{age} 歲生日",
+    "noBirthdays": "沒有生日",
+    "notAnswered": "未回應"
+  }
+}
