@@ -1236,6 +1236,7 @@ test('contacts: birthdays from iCloud (CardDAV), the age when the year is known,
   const ctx = (options) => ({ apiVersion: 2, instanceId: 't', params: {}, options, signal: new AbortController().signal, cache, log: silent, fetch: (u, i) => fetch(u, i) });
   const out = await widget.fetch(ctx({ integrations: [carddav] }));
   assert.deepEqual(out.contacts.failed, []);
+  assert.equal(out.contacts.view, 'birthdays', 'the default view');
   const seen = mock.requests.slice(before);
   assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /dav/', 'PROPFIND /dav/5678/principal/', 'PROPFIND /dav/5678/carddavhome/', 'REPORT /dav/5678/carddavhome/card/']);
   assert.equal(seen[0].headers.authorization, `Basic ${Buffer.from('me@icloud.com:app-pw').toString('base64')}`);

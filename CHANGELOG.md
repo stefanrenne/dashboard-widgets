@@ -11,7 +11,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
   (`type: icloud`) or another CardDAV server (`type: carddav`): the name, the age they turn when
   the year is known (not for Apple's stand-in year 1604, or any year before 1800) and the day,
   today's marked. The Birthdays calendar of an iPhone or Mac is made from Contacts by the device,
-  so it is not in iCloud's calendars. `days` (default a year) and `maxItems`.
+  so it is not in iCloud's calendars. `view: birthdays` (the default; the first view), `days`
+  (default a year) and `maxItems`.
 - `calendar`: `type: icloud`, CalDAV at iCloud without a url, next to `type: caldav` for other
   servers (`caldav` without a url still goes to iCloud).
 - `calendar`: `days` sets how far ahead `view: agenda` lists (default 62, as before; at most 400).

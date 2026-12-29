@@ -54,6 +54,16 @@ class DashContacts extends HTMLElement {
       return;
     }
     const c = this._data?.contacts;
+    this.birthdays(box, c, t, lang);
+    if (c?.failed?.length) {
+      const f = document.createElement('div');
+      f.className = 'failed';
+      f.textContent = `${t('notAnswered')}: ${c.failed.join(', ')}`;
+      box.append(f);
+    }
+  }
+  /** view: birthdays, one row each: the name, the age they turn, the day. */
+  birthdays(box, c, t, lang) {
     const today = this.dayKey(new Date(), c?.timezone);
     const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + DAY).toISOString().slice(0, 10);
     const fmt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -88,12 +98,6 @@ class DashContacts extends HTMLElement {
       empty.className = 'empty';
       empty.textContent = t('noBirthdays');
       box.append(empty);
-    }
-    if (c?.failed?.length) {
-      const f = document.createElement('div');
-      f.className = 'failed';
-      f.textContent = `${t('notAnswered')}: ${c.failed.join(', ')}`;
-      box.append(f);
     }
   }
 }

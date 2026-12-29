@@ -1,6 +1,6 @@
 # Contacts
 
-The coming birthdays of your contacts, one row each with the name, the age they turn ("turns
+`view: birthdays` (the default) lists the coming birthdays of your contacts, one row each with the name, the age they turn ("turns
 36", when the year is known) and the day; today's birthdays are marked. It lists the coming
 `days` (default a year, at most 400), at most `maxItems` of them.
 
@@ -41,6 +41,7 @@ No blocks: the list is drawn by the widget.
         icon: mdi-cake-variant
         widget:
           type: contacts
+          view: birthdays
           days: 31
           maxItems: 8
           integrations:
