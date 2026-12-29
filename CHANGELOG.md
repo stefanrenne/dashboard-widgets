@@ -4,6 +4,16 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-29
+
+### Added
+- `calendar`: birthdays from your contacts (`type: carddav`), iCloud Contacts by default, with
+  the same Apple ID and app-specific password as CalDAV; Nextcloud and other CardDAV servers too.
+  Every year an all-day event, with the age they turn when the year is known. The Birthdays
+  calendar of an iPhone or Mac is made from Contacts by the device, so CalDAV does not have it.
+- `calendar`: `days` sets how far ahead `view: agenda` lists (default 62, as before; at most 400),
+  e.g. `days: 365` for a year of birthdays.
+
 ## [0.23.0] - 2026-12-23
 
 ### Added

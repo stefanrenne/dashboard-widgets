@@ -81,7 +81,7 @@ class DashCalendar extends HTMLElement {
     bar.style.background = color(e.color);
     const title = document.createElement('span');
     title.className = 't';
-    const text = [e.title, e.detail, e.detailKey ? t(e.detailKey) : null].filter(Boolean).join(' · ');
+    const text = [e.title, e.detail, e.detailKey ? t(e.detailKey, e.detailVars) : null].filter(Boolean).join(' · ');
     if (e.url && /^https?:\/\//.test(e.url)) {
       const a = document.createElement('a');
       a.href = e.url;

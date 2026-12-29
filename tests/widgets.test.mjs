@@ -1211,6 +1211,28 @@ test('calendar: a CalDAV account (iCloud): calendars found from the account, eve
   assert.equal(xmlText('Tom &amp; Jerry &#x263A;'), 'Tom & Jerry \u263A');
 });
 
+test('calendar: birthdays from CardDAV contacts (iCloud), with the age when the year is known; agenda days', async () => {
+  const carddav = { type: 'carddav', url: `${mock.url}/calendar/card/`, username: 'me@icloud.com', password: 'app-pw', name: 'Birthdays' };
+  const before = mock.requests.length;
+  const out = await run('calendar', { integrations: [carddav] }, { params: { month: '2026-10' } });
+  assert.deepEqual(out.calendar.failed, []);
+  assert.deepEqual(out.calendar.events.map((e) => [e.date.slice(0, 10), e.title, e.allDay, e.detailKey ?? null, e.detailVars?.age ?? null, e.color]), [
+    ['2026-10-18', 'Anna de Vries', true, 'turnsAge', 36, 'pink'],
+    ['2026-10-25', 'Bob', true, null, null, 'pink'],
+    ['2026-11-01', 'Jane Doe', true, null, null, 'pink'],
+  ], 'Apple\'s year 1604 and vCard 4\'s --MMDD have no age; a name from N when there is no FN');
+  const seen = mock.requests.slice(before);
+  assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /card/', 'PROPFIND /card/5678/principal/', 'PROPFIND /card/5678/carddavhome/', 'REPORT /card/5678/carddavhome/card/']);
+  assert.match(seen[3].body, /<card:prop-filter name="BDAY"\/>/);
+  const { birthdayEvents, range } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  const leap = birthdayEvents([{ name: 'Leap', year: 1992, month: 2, day: 29 }], { start: new Date('2027-01-01'), end: new Date('2029-01-01') });
+  assert.deepEqual(leap.map((e) => [e.date.slice(0, 10), e.detailVars.age]), [['2027-02-28', 35], ['2028-02-29', 36]]);
+  const now = new Date('2026-12-29T10:00:00Z');
+  assert.equal(range({ view: 'agenda' }, now).end.toISOString().slice(0, 10), '2027-03-01', 'the agenda lists 62 days by default');
+  assert.equal(range({ view: 'agenda', days: 365 }, now).end.toISOString().slice(0, 10), '2027-12-29');
+  assert.equal(range({ view: 'agenda', days: 5000 }, now).end.toISOString().slice(0, 10), '2028-02-02', 'at most 400 days');
+});
+
 test('calendar client: a month with dots, the chosen day\'s events, paging asks for the month; an agenda', async () => {
   const { el, window } = await renderClient('calendar', {}, '2026-10-20T12:00:00Z');
   const asked = [];

@@ -1,5 +1,5 @@
 {
- "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list).",
+ "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list). CardDAV contacts as iCloud answers them, for birthdays.",
  "routes": {
   "GET /api/v3/calendar": [
    {
@@ -62,6 +62,30 @@
     "content-type": "application/xml; charset=utf-8"
    },
    "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/1234/calendars/home/d1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\">BEGIN:VCALENDAR&#13;\nVERSION:2.0&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nSUMMARY:Dinner &amp; games&#13;\nDTSTART;TZID=Europe/Amsterdam:20261006T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261006T210000&#13;\nRRULE:FREQ=WEEKLY;COUNT=3&#13;\nEND:VEVENT&#13;\nBEGIN:VEVENT&#13;\nUID:d1&#13;\nRECURRENCE-ID;TZID=Europe/Amsterdam:20261013T190000&#13;\nSUMMARY:Dinner (moved)&#13;\nDTSTART;TZID=Europe/Amsterdam:20261014T190000&#13;\nDTEND;TZID=Europe/Amsterdam:20261014T210000&#13;\nEND:VEVENT&#13;\nEND:VCALENDAR&#13;\n</C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/1234/calendars/home/b1.ics</href><propstat><prop><C:calendar-data xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><![CDATA[BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:b1\r\nSUMMARY:Birthday Anna\r\nDTSTART;VALUE=DATE:20261018\r\nDTEND;VALUE=DATE:20261019\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n]]></C:calendar-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /card/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/card/</href><propstat><prop><current-user-principal><href>/calendar/card/5678/principal/</href></current-user-principal></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /card/5678/principal/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/card/5678/principal/</href><propstat><prop><addressbook-home-set xmlns=\"urn:ietf:params:xml:ns:carddav\"><href xmlns=\"DAV:\">/calendar/card/5678/carddavhome/</href></addressbook-home-set></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /card/5678/carddavhome/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/card/5678/carddavhome/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/card/5678/carddavhome/card/</href><propstat><prop><resourcetype><collection/><A:addressbook xmlns:A=\"urn:ietf:params:xml:ns:carddav\"/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "REPORT /card/5678/carddavhome/card/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/card/5678/carddavhome/card/a.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Anna de Vries&#13;\nN:de Vries;Anna;;;&#13;\nBDAY:1990-10-18&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/card/5678/carddavhome/card/b.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Bob&#13;\nitem1.BDAY;X-APPLE-OMIT-YEAR=1604;VALUE=date:1604-10-25&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/card/5678/carddavhome/card/c.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nN:Doe;Jane;;;&#13;\nBDAY:--1101&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
   }
  }
 }
