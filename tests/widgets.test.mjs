@@ -1224,7 +1224,9 @@ test('calendar: birthdays from CardDAV contacts (iCloud), with the age when the 
   const seen = mock.requests.slice(before);
   assert.deepEqual(seen.map((r) => r.route), ['PROPFIND /card/', 'PROPFIND /card/5678/principal/', 'PROPFIND /card/5678/carddavhome/', 'REPORT /card/5678/carddavhome/card/']);
   assert.match(seen[3].body, /<card:prop-filter name="BDAY"\/>/);
-  const { birthdayEvents, range } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  const { birthdayEvents, range, birthday } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  assert.deepEqual(birthday({ value: '1604-03-12', params: { VALUE: 'date' } }), { year: null, month: 3, day: 12 }, 'Apple\'s 1604 without the parameter is no year either');
+  assert.deepEqual(birthday({ value: '19851231' }), { year: 1985, month: 12, day: 31 });
   const leap = birthdayEvents([{ name: 'Leap', year: 1992, month: 2, day: 29 }], { start: new Date('2027-01-01'), end: new Date('2029-01-01') });
   assert.deepEqual(leap.map((e) => [e.date.slice(0, 10), e.detailVars.age]), [['2027-02-28', 35], ['2028-02-29', 36]]);
   const now = new Date('2026-12-29T10:00:00Z');

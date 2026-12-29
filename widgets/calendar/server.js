@@ -240,12 +240,13 @@ const CARD_NS = 'xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"';
 
 /**
  * A vCard's BDAY to { month, day, year }; year null when it is not known: vCard 4's "--MMDD",
- * or Apple's X-APPLE-OMIT-YEAR (the year it writes instead, usually 1604).
+ * Apple's X-APPLE-OMIT-YEAR (the year it writes instead, 1604) or a year before 1800.
  */
 export function birthday({ value, params }) {
   const m = /^(\d{4}|--)-?(\d{2})-?(\d{2})/.exec(value ?? '');
   if (!m) return null;
-  const year = m[1] === '--' || params?.['X-APPLE-OMIT-YEAR'] === m[1] ? null : Number(m[1]);
+  // a year before 1800 is a stand-in for "not known" (Apple writes 1604, not always with the parameter)
+  const year = m[1] === '--' || params?.['X-APPLE-OMIT-YEAR'] === m[1] || Number(m[1]) < 1800 ? null : Number(m[1]);
   return { year, month: Number(m[2]), day: Number(m[3]) };
 }
 
