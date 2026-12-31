@@ -88,6 +88,12 @@ them only in a backward-compatible way.
     names or IP addresses. A new widget, or a changed setup step, comes with its screenshots in
     the same commit. When a screenshot needs an account Claude cannot sign in to, ask the owner
     for it, and list it in `todo.md` until it is there.
+17. **Keys go as high up as they can.** A widget's options are flat keys on the widget entry,
+    and the keys of an item in a list (an `integrations` entry) sit on that item itself:
+    `- type: ical` with `showName: true` beside it, not under `params:` or another wrapper
+    object. Nest only what really is a group of its own (a list of items, a map the user names).
+    Where homepage's form nests a key (`params: { showName: true }`), that form keeps working
+    (rule 3), with the key on the item winning, but the README and examples show the flat form.
 
 ## Releasing
 

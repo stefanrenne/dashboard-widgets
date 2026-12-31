@@ -4,6 +4,10 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Changed
+- `calendar`: `showName` and `unmonitored` go on the integration itself (`- type: ical`,
+  `showName: true`), no longer under `params`; homepage's `params: { showName: true }` still works.
+
 ## [0.26.0] - 2026-12-29
 
 ### Added

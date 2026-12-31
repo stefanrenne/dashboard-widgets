@@ -281,7 +281,7 @@ const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'ros
 
 async function arr(ctx, it, version, path, { start, end }, extra) {
   const url = new URL(`${String(it.url).replace(/\/+$/, '')}/api/${version}/${path}`);
-  url.search = new URLSearchParams({ start: start.toISOString(), end: end.toISOString(), unmonitored: String(it.params?.unmonitored ?? false), ...extra }).toString();
+  url.search = new URLSearchParams({ start: start.toISOString(), end: end.toISOString(), unmonitored: String(it.unmonitored ?? false), ...extra }).toString();
   const res = await ctx.fetch(url, { headers: { 'X-Api-Key': it.key ?? '', accept: 'application/json' } });
   if (!res.ok) throw new Error(`${it.type} calendar answered ${res.status}`);
   return res.json();
@@ -318,7 +318,7 @@ const SOURCES = {
   async ical(ctx, it, r) {
     const res = await ctx.fetch(String(it.url).replace(/^webcal:/, 'https:'), { headers: { accept: 'text/calendar' } });
     if (!res.ok) throw new Error(`${it.name ?? 'ical'} answered ${res.status}`);
-    return icalEvents(await res.text(), r, it.params?.showName && it.name ? it.name : null);
+    return icalEvents(await res.text(), r, it.showName && it.name ? it.name : null);
   },
   async google(ctx, it, r) {
     const api = String(it.url ?? 'https://www.googleapis.com').replace(/\/+$/, '');
@@ -349,7 +349,7 @@ const SOURCES = {
             const allDay = Boolean(e.start.date);
             out.push({
               date: allDay ? `${e.start.date}T00:00:00.000Z` : e.start.dateTime, allDay,
-              title: it.params?.showName ? `${cal.name}: ${e.summary ?? ''}` : e.summary ?? '',
+              title: it.showName ? `${cal.name}: ${e.summary ?? ''}` : e.summary ?? '',
               url: e.htmlLink ?? null, color: it.color ?? cal.color, source: cal.name,
             });
           }
@@ -379,7 +379,7 @@ const SOURCES = {
       const lists = await Promise.all(calendars.map(async (cal) => {
         const { xml } = await dav(ctx, it, cal.url, 'REPORT', 1, CALENDAR_QUERY(r));
         const extra = { color: it.color ?? cal.color, source: cal.name ?? it.name };
-        return xmlResponses(xml).flatMap((resp) => icalEvents(xmlText(xmlElement(resp, 'calendar-data') ?? ''), r, it.params?.showName ? cal.name : null, extra));
+        return xmlResponses(xml).flatMap((resp) => icalEvents(xmlText(xmlElement(resp, 'calendar-data') ?? ''), r, it.showName ? cal.name : null, extra));
       }));
       return lists.flat();
     } catch (err) {
@@ -399,6 +399,8 @@ export default {
     const failed = [];
     await Promise.all(integrations.map(async (it, i) => {
       // icloud is CalDAV at iCloud; caldav without a url went there too (0.23.0) and still does
+      // homepage's form puts showName and unmonitored under params; a key on the integration wins
+      if (it?.params && typeof it.params === 'object') it = { ...it.params, ...it };
       if (it?.type === 'icloud' || it?.type === 'caldav') it = { ...it, url: it.url ?? ICLOUD };
       const source = SOURCES[it?.type === 'icloud' ? 'caldav' : it?.type];
       try {

@@ -1145,7 +1145,7 @@ test('calendar: events of the month in view from the *arrs and an iCal feed, one
     { type: 'sonarr', url: `${mock.url}/calendar`, key: 'k', color: 'teal', baseUrl: 'https://sonarr.lan' },
     { type: 'radarr', url: `${mock.url}/calendar`, key: 'k' },
     { type: 'lidarr', url: `${mock.url}/calendar`, key: 'k' },
-    { type: 'ical', url: `${mock.url}/calendar/family.ics`, name: 'Family', params: { showName: true } },
+    { type: 'ical', url: `${mock.url}/calendar/family.ics`, name: 'Family', params: { showName: true } }, // homepage's form
     { type: 'readarr', url: `${mock.url}/nothing`, key: 'k', name: 'Books' },
   ];
   const out = await run('calendar', { integrations }, { params: { month: '2026-10' } });
@@ -1179,7 +1179,7 @@ test('calendar: events of the month in view from the *arrs and an iCal feed, one
 });
 
 test('calendar: a CalDAV account (iCloud): calendars found from the account, events with a moved occurrence, discovery cached', async () => {
-  const caldav = { type: 'caldav', url: `${mock.url}/calendar/dav/`, username: 'me@icloud.com', password: 'app-pw', params: { showName: true } };
+  const caldav = { type: 'caldav', url: `${mock.url}/calendar/dav/`, username: 'me@icloud.com', password: 'app-pw', showName: true };
   const before = mock.requests.length;
   const cache = new Map();
   const ctx = (integrations) => ({
@@ -1201,7 +1201,7 @@ test('calendar: a CalDAV account (iCloud): calendars found from the account, eve
   assert.deepEqual(seen.map((r) => r.headers.depth), ['0', '0', '1', '1']);
   assert.match(seen[3].body, /<c:time-range start="20260924T000000Z" end="20261108T000000Z"\/>/);
   // the calendars are kept: the next refresh only asks for the events; a colour and calendars chosen
-  const again = await widget.fetch(ctx([{ ...caldav, color: 'violet', calendars: ['home'], params: {} }]));
+  const again = await widget.fetch(ctx([{ ...caldav, color: 'violet', calendars: ['home'], showName: false }]));
   assert.deepEqual(mock.requests.slice(before + 4).map((r) => r.route), ['REPORT /1234/calendars/home/']);
   assert.deepEqual([again.calendar.events[0].title, again.calendar.events[0].color], ['Dinner & games', 'violet']);
   await assert.rejects(widget.fetch(ctx([{ ...caldav, calendars: ['Work'] }])), /no integration answered/);
@@ -1261,7 +1261,7 @@ test('contacts: birthdays from iCloud (CardDAV), the age when the year is known,
 });
 
 test('calendar: type google, the calendars ticked in Google Calendar or named, with a token from the refresh token', async () => {
-  const google = { type: 'google', url: `${mock.url}/calendar/google`, clientId: 'cid', clientSecret: 'cs', refreshToken: 'rt-123456789', params: { showName: true } };
+  const google = { type: 'google', url: `${mock.url}/calendar/google`, clientId: 'cid', clientSecret: 'cs', refreshToken: 'rt-123456789', showName: true };
   const { default: widget } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
   const cache = new Map();
   const ctx = (integrations) => ({ apiVersion: 2, instanceId: 't', params: { month: '2026-10' }, options: { integrations }, signal: new AbortController().signal, cache, log: silent, fetch: (u, i) => fetch(u, i) });
@@ -1279,7 +1279,7 @@ test('calendar: type google, the calendars ticked in Google Calendar or named, w
   assert.equal(events.headers.authorization, 'Bearer test-google-access');
   assert.deepEqual([events.query.timeMin, events.query.timeMax, events.query.singleEvents], ['2026-09-24T00:00:00.000Z', '2026-11-08T00:00:00.000Z', 'true']);
   // the token and the calendar list are kept; a calendar named is shown, ticked or not
-  const again = await widget.fetch(ctx([{ ...google, calendars: ['holidays in the netherlands'], params: {} }]));
+  const again = await widget.fetch(ctx([{ ...google, calendars: ['holidays in the netherlands'], showName: false }]));
   assert.deepEqual(again.calendar.events.map((e) => e.title), ['Halloween']);
   assert.deepEqual(mock.requests.slice(before + seen.length).map((r) => r.route), ['GET /google/calendar/v3/calendars/nl.dutch%23holiday%40group.v.calendar.google.com/events']);
   await assert.rejects(widget.fetch(ctx([{ type: 'google', name: 'G', clientId: 'cid' }])), /no integration answered \(G\)/, 'clientId, clientSecret and refreshToken');

@@ -9,8 +9,8 @@ arrows to page through months; done items (a file is there) are dimmed, and item
 
 An integration of an *arr points to a service on the dashboard with `service_group` and
 `service_name`, as in homepage: the dashboard fills in that widget's `url` and `key` on the
-server. Or give `url` and `key` yourself. `params: { unmonitored: true }` also shows unmonitored
-items. An iCal integration takes the feed's `url` and a `name` (`params: { showName: true }` puts
+server. Or give `url` and `key` yourself. `unmonitored: true` also shows unmonitored
+items (homepage's `params: { unmonitored: true }` works too). An iCal integration takes the feed's `url` and a `name` (`showName: true` puts
 it before each title); for Google Calendar use **Settings > your calendar > Integrate calendar >
 Secret address in iCal format**. Repeating events are expanded (daily, weekly with days,
 monthly, yearly; with `INTERVAL`, `COUNT`, `UNTIL` and `EXDATE`, and a changed occurrence
@@ -21,7 +21,7 @@ anything public; `type: caldav` does the same for another CalDAV server with its
 (`https://cloud.lan/remote.php/dav`), Fastmail and others. It finds the account's event
 calendars itself, reminder lists left out, and shows all of them, each in its own colour, or only
 those named in `calendars`. Shared calendars come along. `color` gives every calendar of the
-integration one colour, and `params: { showName: true }` puts the calendar's name before each
+integration one colour, and `showName: true` puts the calendar's name before each
 title.
 
 For iCloud, `username` is your Apple ID and `password` an **app-specific password**; your own
@@ -114,8 +114,7 @@ No blocks: the calendar is drawn by the widget.
               url: "{{DASHBOARD_VAR_FAMILY_CALENDAR_URL}}"
               name: Family
               color: zinc
-              params:
-                showName: true
+              showName: true
             - type: icloud
               username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
               password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
