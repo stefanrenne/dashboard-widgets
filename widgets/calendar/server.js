@@ -19,6 +19,14 @@ export function dayIn(date, zone) {
 export function eventsOn(events, day, zone) {
   return events.filter((e) => (e.allDay ? e.date.slice(0, 10) : dayIn(new Date(e.date), zone)) === day).length;
 }
+/**
+ * The events the card shows: the agenda's list (at most maxEvents), or the month in view's
+ * events, its days counted in the widget's time zone (all-day events by their date).
+ */
+export function shownEvents(events, { view, month, maxEvents, zone }) {
+  if (view === 'agenda') return Math.min(events.length, maxEvents);
+  return events.filter((e) => (e.allDay ? e.date.slice(0, 7) : dayIn(new Date(e.date), zone).slice(0, 7)) === month).length;
+}
 const isoDay = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 
 /** The days to ask for: the month in view with a week around it, or the agenda's days. */
@@ -419,15 +427,17 @@ export default {
     }));
     events.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
     if (integrations.length > 0 && failed.length === integrations.length) throw new Error(`Calendar: no integration answered (${failed.join(', ')})`);
+    const view = o.view ?? 'monthly';
+    const month = isoDay(new Date(r.start.getTime() + 8 * DAY)).slice(0, 7);
+    const maxEvents = Math.max(1, Number(o.maxEvents) || 10);
     return {
       blocks: [],
-      // today in the widget's time zone: the server cannot know the viewer's
-      attributes: { eventsToday: eventsOn(events, dayIn(new Date(), o.timezone), o.timezone), failed: failed.length },
+      attributes: { events: shownEvents(events, { view, month, maxEvents, zone: o.timezone }), failed: failed.length },
       calendar: {
-        view: o.view ?? 'monthly',
-        month: isoDay(new Date(r.start.getTime() + 8 * DAY)).slice(0, 7),
+        view,
+        month,
         firstDayInWeek: o.firstDayInWeek ?? 'monday',
-        maxEvents: Math.max(1, Number(o.maxEvents) || 10),
+        maxEvents,
         showTime: o.showTime === true,
         timezone: o.timezone ?? null,
         previousDays: Math.max(0, Number(o.previousDays) || 0),

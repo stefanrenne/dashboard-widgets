@@ -5,6 +5,9 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 ## [Unreleased]
 
 ### Changed
+- `calendar`: the filter attribute `eventsToday` becomes `events`, the number of events the card
+  shows: the agenda's list (at most `maxEvents`), or the month in view's. A `filter:` on
+  `widget.eventsToday` names `widget.events` now (`filter: widget.events > 0` hides an empty card).
 - `calendar`: `showName` and `unmonitored` go on the integration itself (`- type: ical`,
   `showName: true`), no longer under `params`; homepage's `params: { showName: true }` still works.
 

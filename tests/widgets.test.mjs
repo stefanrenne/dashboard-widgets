@@ -1169,7 +1169,11 @@ test('calendar: events of the month in view from the *arrs and an iCal feed, one
   ]);
   assert.equal(ev.events.find((e) => e.title === 'Silo').url, 'https://sonarr.lan/series/silo');
   assert.equal(out.attributes.failed, 1);
-  assert.equal(typeof out.attributes.eventsToday, 'number');
+  assert.equal(out.attributes.events, 8, 'the October events; the one on November 2 is outside the month');
+  const { shownEvents } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
+  assert.equal(shownEvents(ev.events, { view: 'agenda', month: '2026-10', maxEvents: 4 }), 4, 'the agenda lists at most maxEvents');
+  assert.equal(shownEvents(ev.events, { view: 'agenda', month: '2026-10', maxEvents: 50 }), 9);
+  assert.equal(shownEvents([{ date: '2026-10-31T23:30:00.000Z' }], { view: 'monthly', month: '2026-11', zone: 'Europe/Amsterdam' }), 1, 'a late October 31 in UTC is November 1 in Amsterdam');
   const { eventsOn, dayIn } = await import(path.join(WIDGETS, 'calendar', 'server.js'));
   assert.equal(eventsOn(ev.events, '2026-10-26', 'UTC'), 2, 'an all-day event and a timed one');
   assert.equal(eventsOn(ev.events, '2026-10-28', 'UTC'), 1);

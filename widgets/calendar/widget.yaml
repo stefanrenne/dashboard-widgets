@@ -18,5 +18,5 @@ options:
   # google: clientId, clientSecret, refreshToken (an OAuth client of your own), calendars: [names]
   integrations: { type: list, secret: true }
 attributes:                 # public values for a service's filter: (widget.<name>)
-  eventsToday: { type: number }  # events today, in the widget's timezone (UTC without one)
+  events: { type: number }       # events the card shows: the agenda's list, or the month in view's
   failed: { type: number }       # integrations that did not answer
