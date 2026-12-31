@@ -1143,7 +1143,7 @@ test('syncthing: devices connected, in sync (marked below 100%), errors (marked)
 test('calendar: events of the month in view from the *arrs and an iCal feed, one integration failing', async () => {
   const integrations = [
     { type: 'sonarr', url: `${mock.url}/calendar`, key: 'k', color: 'teal', baseUrl: 'https://sonarr.lan' },
-    { type: 'radarr', url: `${mock.url}/calendar`, key: 'k' },
+    { type: 'radarr', url: `${mock.url}/calendar`, key: 'k', href: 'https://radarr.lan/' }, // the service's href, from the dashboard
     { type: 'lidarr', url: `${mock.url}/calendar`, key: 'k' },
     { type: 'ical', url: `${mock.url}/calendar/family.ics`, name: 'Family', params: { showName: true } }, // homepage's form
     { type: 'readarr', url: `${mock.url}/nothing`, key: 'k', name: 'Books' },
@@ -1168,6 +1168,7 @@ test('calendar: events of the month in view from the *arrs and an iCal feed, one
     ['2026-11-02T16:00', 'Family: Swimming, kids', null, 'Family'],
   ]);
   assert.equal(ev.events.find((e) => e.title === 'Silo').url, 'https://sonarr.lan/series/silo');
+  assert.match(ev.events.find((e) => e.title === 'Pilot').url, /^https:\/\/radarr\.lan\/movie\//);
   assert.equal(out.attributes.failed, 1);
   assert.equal(out.attributes.events, 8, 'the October events; the one on November 2 is outside the month');
   const { shownEvents } = await import(path.join(WIDGETS, 'calendar', 'server.js'));

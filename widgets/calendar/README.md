@@ -4,12 +4,14 @@ A month with a coloured dot per event and the chosen day's events below it, or w
 `view: agenda` a list of the coming events, as homepage's calendar widget. Events come from
 **integrations**: Sonarr (episodes), Radarr (cinema, physical and digital releases), Lidarr
 (albums) and Readarr (books), and any iCal feed (Google Calendar, Nextcloud, ...). Use the
-arrows to page through months; done items (a file is there) are dimmed, and items link to
-`baseUrl` when it is set.
+arrows to page through months; done items (a file is there) are dimmed, and items link to the
+service's page (its `href`, or `baseUrl`).
 
-An integration of an *arr points to a service on the dashboard with `service_group` and
-`service_name`, as in homepage: the dashboard fills in that widget's `url` and `key` on the
-server. Or give `url` and `key` yourself. `unmonitored: true` also shows unmonitored
+An integration of an *arr needs only its type: `- type: sonarr` takes the Sonarr service on the
+dashboard (the one with a `sonarr` widget), whose `url` and `key` the dashboard fills in on the
+server. With several, name one with `service_name` (homepage's `service_group` and
+`service_name` work too). For an *arr that is not on the dashboard, give `url` and `key`
+yourself. `unmonitored: true` also shows unmonitored
 items (homepage's `params: { unmonitored: true }` works too). An iCal integration takes the feed's `url` and a `name` (`showName: true` puts
 it before each title); for Google Calendar use **Settings > your calendar > Integrate calendar >
 Secret address in iCal format**. Repeating events are expanded (daily, weekly with days,
@@ -118,14 +120,9 @@ No blocks: the calendar is drawn by the widget.
           maxEvents: 10
           showTime: true
           integrations:
-            - type: sonarr
-              service_group: Media     # the Sonarr service on this dashboard
-              service_name: Sonarr
+            - type: sonarr             # the Sonarr service on this dashboard
               color: teal
-              baseUrl: https://sonarr.lan
             - type: radarr
-              service_group: Media
-              service_name: Radarr
             - type: ical
               url: "{{DASHBOARD_VAR_FAMILY_CALENDAR_URL}}"
               name: Family

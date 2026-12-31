@@ -5,6 +5,9 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 ## [Unreleased]
 
 ### Added
+- `calendar`: an *arr integration needs only its type (needs the dashboard's next release):
+  `- type: sonarr` takes the Sonarr service on the dashboard, its url and key; `service_name`
+  picks one of several. Items link to the service's `href` when `baseUrl` is not set.
 - `calendar`, `contacts`: an `integrations` entry takes `provider: <name>` (needs the
   dashboard's next release), so one Apple ID in settings.yaml `providers` serves every card
   (`- type: icloud` with `provider: icloud`).

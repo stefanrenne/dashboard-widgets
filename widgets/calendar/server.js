@@ -1,8 +1,8 @@
 // Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs), iCal feeds
 // CalDAV accounts (type icloud, or caldav for Nextcloud, Fastmail: their calendars found from the
 // account) and Google Calendar (type google, OAuth with a refresh token), for the month in view (or the agenda's days), as homepage's calendar widget. An
-// integration points to a service with service_group and service_name (the dashboard fills in
-// its url and key) or gives url and key itself. client.js draws the month or the agenda.
+// integration of an *arr takes the service on the dashboard with that widget (the dashboard fills in
+// its url, key and href) or gives url and key itself. client.js draws the month or the agenda.
 
 const DAY = 86400_000;
 
@@ -295,7 +295,11 @@ async function arr(ctx, it, version, path, { start, end }, extra) {
   return res.json();
 }
 
-const link = (it, path) => (it.baseUrl ? `${String(it.baseUrl).replace(/\/+$/, '')}/${path}` : null);
+// baseUrl, else the href of the service the dashboard took the url and key from
+const link = (it, path) => {
+  const base = it.baseUrl ?? it.href;
+  return base ? `${String(base).replace(/\/+$/, '')}/${path}` : null;
+};
 
 const SOURCES = {
   async sonarr(ctx, it, r) {
@@ -413,7 +417,7 @@ export default {
       const source = SOURCES[it?.type === 'icloud' ? 'caldav' : it?.type];
       try {
         if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical, icloud, caldav or google`);
-        if (!it.url && it.type !== 'google') throw new Error(`integrations[${i}]: needs service_group and service_name, or url`);
+        if (!it.url && it.type !== 'google') throw new Error(`integrations[${i}]: needs a ${it.type} service on the dashboard, or url`);
         for (const e of await source(ctx, it, r)) {
           const at = Date.parse(e.date);
           // Radarr returns a movie when any of its dates falls in the range; keep the dates that do
