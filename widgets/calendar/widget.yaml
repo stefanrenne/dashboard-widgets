@@ -1,6 +1,6 @@
 id: calendar
 name: Calendar
-version: 0.8.0
+version: 0.9.0
 apiVersion: 2
 description: A month or an agenda with releases from Sonarr, Radarr, Lidarr and Readarr, events from iCal feeds, CalDAV accounts such as iCloud and Google Calendar, and your contacts' birthdays (homepage's calendar widget).
 refresh: 5m

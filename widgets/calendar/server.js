@@ -401,7 +401,7 @@ const COLORS = {
   'caldav-calendar': 'sky', 'icloud-calendar': 'sky', 'google-calendar': 'blue',
   'icloud-birthdays': 'pink', 'carddav-birthdays': 'pink', 'google-birthdays': 'pink',
 };
-// the names before 0.8.0
+// the names before 0.9.0
 const RENAMED = { icloud: 'icloud-calendar', caldav: 'caldav-calendar', google: 'google-calendar' };
 const BIRTHDAYS_READ = 3600_000; // the contacts are read again after an hour
 
