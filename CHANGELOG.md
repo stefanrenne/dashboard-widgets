@@ -4,6 +4,10 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 
 ## [Unreleased]
 
+### Added
+- `calendar`, `contacts`: their docs pages describe every key of an `integrations` entry in a
+  table of their own; `calendar`'s page shows `view: agenda` in an image too.
+
 ### Changed
 - `calendar`: the filter attribute `eventsToday` becomes `events`, the number of events the card
   shows: the agenda's list (at most `maxEvents`), or the month in view's. A `filter:` on

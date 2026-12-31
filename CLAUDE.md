@@ -72,7 +72,12 @@ them only in a backward-compatible way.
     with them, unless it has a `fields:` line already.
     The options table comes from widget.yaml: give an option a line comment (`# e.g.
     http://radarr:7878`, `# Settings > Management Access > API Keys`) when its name does not
-    explain it. A changed option, field or setup step updates the README in the same commit.
+    explain it. A list option whose entries have keys of their own (`integrations`) describes
+    them under `items:` (the same form as `options:`, a line comment each; docs only, the
+    dashboard does not read it): the page shows them as a table of their own. More views of the
+    widget get an image each with `docsImages: { agenda: { view: agenda } }`: the README example
+    with those options, photographed for the page below the first image. A changed option,
+    field or setup step updates the README in the same commit.
 15. **No option named `filter`.** `filter:` on a service widget is the dashboard's: it hides the
     widget (https://getdashboard.dev/configuration/filters.html#a-widgets-filter), and a widget
     that declares an option of that name takes it over, so the user loses it. Name what narrows a
