@@ -10,6 +10,7 @@ options:
   firstDayInWeek: { type: enum, values: [monday, sunday], default: monday }
   maxEvents: { type: number, default: 10 }   # events listed at most
   showTime: { type: boolean, default: false } # the time of today's events
+  dimDone: { type: boolean, default: false }  # dim the items an *arr has a file of already
   previousDays: { type: number, default: 0 }  # agenda: also the events of this many days ago
   days: { type: number, default: 62 }         # agenda: the days ahead it lists (at most 400)
   timezone: { type: string }                  # e.g. Europe/Amsterdam; default the viewer's

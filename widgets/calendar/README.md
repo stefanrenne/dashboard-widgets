@@ -4,8 +4,8 @@ A month with a coloured dot per event and the chosen day's events below it, or w
 `view: agenda` a list of the coming events, as homepage's calendar widget. Events come from
 **integrations**: Sonarr (episodes), Radarr (cinema, physical and digital releases), Lidarr
 (albums) and Readarr (books), and any iCal feed (Google Calendar, Nextcloud, ...). Use the
-arrows to page through months; done items (a file is there) are dimmed, and items link to the
-service's page (its `href`, or `baseUrl`).
+arrows to page through months. Items link to the service's page (its `href`, or `baseUrl`);
+`dimDone: true` dims the ones an *arr has a file of already.
 
 An integration of an *arr needs only its type: `- type: sonarr` takes the Sonarr service on the
 dashboard (the one with a `sonarr` widget), whose `url` and `key` the dashboard fills in on the

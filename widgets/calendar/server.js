@@ -443,6 +443,7 @@ export default {
         firstDayInWeek: o.firstDayInWeek ?? 'monday',
         maxEvents,
         showTime: o.showTime === true,
+        dimDone: o.dimDone === true,
         timezone: o.timezone ?? null,
         previousDays: Math.max(0, Number(o.previousDays) || 0),
         events,

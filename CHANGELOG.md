@@ -15,6 +15,8 @@ Changes to the widget collection. Each widget also has its own `version` in its 
   table of their own; `calendar`'s page shows `view: agenda` in an image too.
 
 ### Changed
+- `calendar`: items an *arr already has a file of are no longer dimmed; `dimDone: true` dims
+  them again.
 - `calendar`: the filter attribute `eventsToday` becomes `events`, the number of events the card
   shows: the agenda's list (at most `maxEvents`), or the month in view's. A `filter:` on
   `widget.eventsToday` names `widget.events` now (`filter: widget.events > 0` hides an empty card).

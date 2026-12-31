@@ -73,9 +73,9 @@ class DashCalendar extends HTMLElement {
     if (other) this.dispatchEvent(new CustomEvent('dash-widget-params', { bubbles: true, composed: true, detail: { month } }));
     this.render();
   }
-  item(e, t, lang, showTime) {
+  item(e, t, lang, showTime, dimDone) {
     const li = document.createElement('li');
-    if (e.done) li.className = 'done';
+    if (e.done && dimDone) li.className = 'done';
     const bar = document.createElement('span');
     bar.className = 'bar';
     bar.style.background = color(e.color);
@@ -210,7 +210,7 @@ class DashCalendar extends HTMLElement {
       return;
     }
     const ul = document.createElement('ul');
-    for (const e of chosen) ul.append(this.item(e, t, lang, cal?.showTime && selected === today));
+    for (const e of chosen) ul.append(this.item(e, t, lang, cal?.showTime && selected === today, cal?.dimDone));
     box.append(ul);
   }
   agenda(box, byDay, today, t, lang, max, cal) {
@@ -223,7 +223,7 @@ class DashCalendar extends HTMLElement {
       const h = document.createElement('h4');
       h.textContent = day === today ? t('today') : fmt.format(new Date(`${day}T00:00:00Z`));
       const ul = document.createElement('ul');
-      for (const e of byDay.get(day).slice(0, left)) ul.append(this.item(e, t, lang, cal?.showTime && day === today));
+      for (const e of byDay.get(day).slice(0, left)) ul.append(this.item(e, t, lang, cal?.showTime && day === today, cal?.dimDone));
       left -= ul.children.length;
       box.append(h, ul);
     }

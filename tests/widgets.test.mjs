@@ -1362,7 +1362,9 @@ test('calendar client: a month with dots, the chosen day\'s events, paging asks 
   const items = [...root.querySelectorAll('li')];
   assert.deepEqual(items.map((li) => li.querySelector('.t').textContent), ['Swimming', 'Silo · S02E01']);
   assert.equal(items[1].querySelector('a').getAttribute('href'), 'https://sonarr.lan/series/silo');
-  assert.ok(items[1].classList.contains('done'));
+  assert.equal(items[1].classList.contains('done'), false, 'not dimmed by default');
+  el.data = { ...el.data, calendar: { ...el.data.calendar, dimDone: true } };
+  assert.ok(root.querySelectorAll('li')[1].classList.contains('done'), 'dimDone: true dims it');
   assert.equal(root.querySelector('.failed').textContent, 'Did not answer: Books');
   assert.deepEqual(asked, [], 'the data is for the month in view');
   root.querySelector('[aria-label="nextMonth"]').click();
