@@ -35,6 +35,22 @@ Apple ID password does not work (two-factor authentication refuses it):
 4. Copy the password it shows (`xxxx-xxxx-xxxx-xxxx`): Apple shows it only once. Put it in
    `password` through a provider or `{{DASHBOARD_VAR_...}}`, never in a file you share.
 
+One Apple ID for several cards goes in a provider in `settings.yaml`, which an entry names with
+`provider:`; it fills the keys the entry leaves out, on the server only:
+
+```yaml
+# settings.yaml
+providers:
+  icloud:
+    username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
+    password: "{{DASHBOARD_VAR_ICLOUD_PASSWORD}}"
+
+# services.yaml, in the widget
+integrations:
+  - type: icloud
+    provider: icloud
+```
+
 Revoke it on the same page to cut the dashboard off; changing your Apple ID password revokes
 every app-specific password.
 

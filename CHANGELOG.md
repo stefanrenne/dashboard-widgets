@@ -5,6 +5,9 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 ## [Unreleased]
 
 ### Added
+- `calendar`, `contacts`: an `integrations` entry takes `provider: <name>` (needs the
+  dashboard's next release), so one Apple ID in settings.yaml `providers` serves every card
+  (`- type: icloud` with `provider: icloud`).
 - `calendar`, `contacts`: their docs pages describe every key of an `integrations` entry in a
   table of their own; `calendar`'s page shows `view: agenda` in an image too.
 

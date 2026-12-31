@@ -24,6 +24,22 @@ serves the [Calendar](https://getdashboard.dev/widgets/collection/calendar.html)
 4. Copy the password it shows (`xxxx-xxxx-xxxx-xxxx`): Apple shows it only once. Put it in
    `password` through a provider or `{{DASHBOARD_VAR_...}}`, never in a file you share.
 
+One Apple ID for several cards goes in a provider in `settings.yaml`, which an entry names with
+`provider:`; it fills the keys the entry leaves out, on the server only:
+
+```yaml
+# settings.yaml
+providers:
+  icloud:
+    username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
+    password: "{{DASHBOARD_VAR_ICLOUD_PASSWORD}}"
+
+# services.yaml, in the widget
+integrations:
+  - type: icloud
+    provider: icloud
+```
+
 For Google, the widget needs an OAuth client of your own and a refresh token: Google takes no
 password for calendars and contacts. Once, in about fifteen minutes (one client and one refresh
 token serve the Calendar and Contacts widgets both):

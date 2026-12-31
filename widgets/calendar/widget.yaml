@@ -18,6 +18,7 @@ options:
     secret: true
     items:                   # the keys of an entry (for the docs page)
       type: { type: enum, values: [sonarr, radarr, lidarr, readarr, ical, icloud, caldav, google], required: true }   # the source
+      provider: { type: string }        # a provider in settings.yaml `providers` that fills the keys this entry leaves out (`username` and `password`)
       service_group: { type: string }   # `sonarr`, `radarr`, `lidarr`, `readarr`: the group of that service on this dashboard
       service_name: { type: string }    # with `service_group`: the service, whose widget's url and key it takes
       url: { type: url }                # an \*arr without `service_group`/`service_name`; `ical`: the feed; `caldav`: the server

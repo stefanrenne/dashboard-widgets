@@ -1,6 +1,6 @@
 id: contacts
 name: Contacts
-version: 0.3.1
+version: 0.3.2
 apiVersion: 2
 description: The coming birthdays of your contacts from iCloud Contacts, Google Contacts or another CardDAV server, with the age they turn.
 refresh: 30m
@@ -14,6 +14,7 @@ options:
     secret: true
     items:                   # the keys of an entry (for the docs page)
       type: { type: enum, values: [icloud, carddav, google], required: true }   # the account
+      provider: { type: string }        # a provider in settings.yaml `providers` that fills the keys this entry leaves out (`username` and `password`)
       url: { type: url }                # `carddav`: the server (`icloud`: https://contacts.`icloud`.com)
       username: { type: string, secret: true }   # `icloud`: your Apple ID; `carddav`: the account
       password: { type: string, secret: true }   # `icloud`: an app-specific password; `carddav`: the account's
