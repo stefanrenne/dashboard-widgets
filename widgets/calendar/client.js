@@ -1,5 +1,5 @@
 // The calendar as homepage shows it: a month with a dot per event and the chosen day's events
-// below it, or an agenda of the coming events. Dates in the viewer's time zone (or `timezone`)
+// below it, or an agenda of the coming events (with days: 1 today's, large; birthdays with a cake). Dates in the viewer's time zone (or `timezone`)
 // and the page language; paging to another month asks the server for it (dash-widget-params).
 
 // homepage's colour names (Tailwind 500)
@@ -40,6 +40,14 @@ class DashCalendar extends HTMLElement {
       h4:first-child { margin-top: 0; }
       .empty, .failed { margin-top: 8px; font-size: .75rem; color: var(--dash-muted); }
       .failed { color: var(--dash-warn); }
+      .hero { display: grid; gap: 6px; }
+      .hero .p { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--c, var(--dash-accent)) 18%, transparent); border-inline-start: 4px solid var(--c, var(--dash-accent)); }
+      .hero .cake { font-size: 2rem; line-height: 1; flex: none; }
+      .hero .n { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+      .hero .n a { color: inherit; }
+      .hero .s { font-size: .8125rem; color: var(--dash-muted); }
+      .quiet { display: flex; align-items: center; gap: 8px; font-size: .8125rem; color: var(--dash-muted); }
+      .quiet .cake { font-size: 1.25rem; opacity: .5; }
     </style><div class="cal"></div>`;
     this.render();
   }
@@ -81,7 +89,7 @@ class DashCalendar extends HTMLElement {
     bar.style.background = color(e.color);
     const title = document.createElement('span');
     title.className = 't';
-    const text = [e.title, e.detail, e.detailKey ? t(e.detailKey, e.detailVars) : null].filter(Boolean).join(' · ');
+    const text = [e.birthday ? `🎂 ${e.title}` : e.title, e.detail, e.detailKey ? t(e.detailKey, e.detailVars) : null].filter(Boolean).join(' · ');
     if (e.url && /^https?:\/\//.test(e.url)) {
       const a = document.createElement('a');
       a.href = e.url;
@@ -214,6 +222,7 @@ class DashCalendar extends HTMLElement {
     box.append(ul);
   }
   agenda(box, byDay, today, t, lang, max, cal) {
+    if (Number(cal?.days) === 1 && !cal?.previousDays) return this.todayOnly(box, (byDay.get(today) ?? []).slice(0, max), t, lang, cal);
     const from = new Date(Date.parse(today) - (cal?.previousDays ?? 0) * DAY).toISOString().slice(0, 10);
     const days = [...byDay.keys()].filter((k) => k >= from).sort();
     let left = max;
@@ -233,6 +242,49 @@ class DashCalendar extends HTMLElement {
       empty.textContent = t('noEvents');
       box.append(empty);
     }
+  }
+  /** days: 1, only today: each event large; a birthday with a cake and the age they turn. */
+  todayOnly(box, events, t, lang, cal) {
+    const cake = (cls) => { const c = document.createElement('span'); c.className = cls; c.setAttribute('aria-hidden', 'true'); c.textContent = '🎂'; return c; };
+    if (!events.length) {
+      const q = document.createElement('div');
+      q.className = 'quiet';
+      const text = document.createElement('span');
+      text.textContent = t(cal?.birthdaysOnly ? 'noBirthdaysToday' : 'noEventsToday');
+      if (cal?.birthdaysOnly) q.append(cake('cake'));
+      q.append(text);
+      box.append(q);
+      return;
+    }
+    const hero = document.createElement('div');
+    hero.className = 'hero';
+    const time = new Intl.DateTimeFormat(lang, { timeZone: this.zone, hour: 'numeric', minute: '2-digit' });
+    for (const e of events) {
+      const p = document.createElement('div');
+      p.className = 'p';
+      p.style.setProperty('--c', color(e.color));
+      const words = document.createElement('div');
+      const n = document.createElement('div');
+      n.className = 'n';
+      if (e.url && /^https?:\/\//.test(e.url)) {
+        const a = document.createElement('a');
+        a.href = e.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = e.title;
+        n.append(a);
+      } else n.textContent = e.title;
+      const s = document.createElement('div');
+      s.className = 's';
+      s.textContent = e.birthday ? (e.age ? t('turnsAgeToday', { age: e.age }) : t('birthdayToday'))
+        : [e.allDay ? null : time.format(new Date(e.date)), e.detail, e.detailKey ? t(e.detailKey, e.detailVars) : null].filter(Boolean).join(' · ');
+      words.append(n);
+      if (s.textContent) words.append(s);
+      if (e.birthday) p.append(cake('cake'));
+      p.append(words);
+      hero.append(p);
+    }
+    box.append(hero);
   }
 }
 customElements.define('dash-calendar', DashCalendar);

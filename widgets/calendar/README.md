@@ -3,7 +3,8 @@
 A month with a coloured dot per event and the chosen day's events below it, or with
 `view: agenda` a list of the coming events, as homepage's calendar widget. Events come from
 **integrations**: Sonarr (episodes), Radarr (cinema, physical and digital releases), Lidarr
-(albums) and Readarr (books), and any iCal feed (Google Calendar, Nextcloud, ...). Use the
+(albums) and Readarr (books), any iCal feed (Google Calendar, Nextcloud, ...), CalDAV accounts
+such as iCloud, Google Calendar, and the birthdays of your contacts. Use the
 arrows to page through months. Items link to the service's page (its `href`, or `baseUrl`);
 `dimDone: true` dims the ones an *arr has a file of already.
 
@@ -18,8 +19,8 @@ Secret address in iCal format**. Repeating events are expanded (daily, weekly wi
 monthly, yearly; with `INTERVAL`, `COUNT`, `UNTIL` and `EXDATE`, and a changed occurrence
 replaces the one it moves).
 
-An **iCloud** integration (`type: icloud`) reads the calendars of your Apple ID without making
-anything public; `type: caldav` does the same for another CalDAV server with its `url`: Nextcloud
+An **iCloud** integration (`type: icloud-calendar`) reads the calendars of your Apple ID without
+making anything public; `type: caldav-calendar` does the same for another CalDAV server with its `url`: Nextcloud
 (`https://cloud.lan/remote.php/dav`), Fastmail and others. It finds the account's event
 calendars itself, reminder lists left out, and shows all of them, each in its own colour, or only
 those named in `calendars`. Shared calendars come along. `color` gives every calendar of the
@@ -49,21 +50,23 @@ providers:
 
 # services.yaml, in the widget
 integrations:
-  - type: icloud
+  - type: icloud-calendar
+    provider: icloud
+  - type: icloud-birthdays
     provider: icloud
 ```
 
 Revoke it on the same page to cut the dashboard off; changing your Apple ID password revokes
 every app-specific password.
 
-A **Google** integration (`type: google`) reads Google Calendar: the calendars ticked in its list
+A **Google** integration (`type: google-calendar`) reads Google Calendar: the calendars ticked in its list
 (or those named in `calendars`), each in its own colour; repeating events come expanded from
 Google. (A single calendar also works without OAuth through its secret address in iCal format,
 as `type: ical` above.)
 
 For Google, the widget needs an OAuth client of your own and a refresh token: Google takes no
 password for calendars and contacts. Once, in about fifteen minutes (one client and one refresh
-token serve the Calendar and Contacts widgets both):
+token serve `google-calendar` and `google-birthdays` both):
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project (the
    project menu at the top > **New project**), for example `Dashboard`.
@@ -91,12 +94,24 @@ The widget gets a short-lived access token with the refresh token itself and ren
 reads. Remove its access at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)
 to cut the dashboard off.
 
-Birthdays come from your contacts, not from a calendar (an iPhone or Mac makes its Birthdays
-calendar from Contacts itself): the [Contacts](https://getdashboard.dev/widgets/collection/contacts.html) widget lists them, with the same
-Apple ID and app-specific password.
+**Birthdays** come from your contacts, not from a calendar: the Birthdays calendar on an iPhone
+or Mac is made by the device from Contacts, so it is not in iCloud's calendars.
+`type: icloud-birthdays` reads iCloud Contacts, with the same Apple ID and app-specific password
+as `icloud-calendar`; `type: google-birthdays` reads Google Contacts, with the same OAuth client
+and refresh token as `google-calendar`; `type: carddav-birthdays` reads another CardDAV server
+with its `url`: Nextcloud (`https://cloud.lan/remote.php/dav`), Fastmail and others. The widget
+finds the account's address books itself and reads them again after an hour. A birthday is an
+all-day event with a cake, its name and the age they turn ("turns 36") when the year is known; a
+year Apple keeps for "no year" (1604), and any year before 1800, gives no age. Birthdays are pink
+unless `color` says otherwise.
 
 `view: agenda` lists the events of the coming `days` (default 62, at most 400), at most
-`maxEvents` of them.
+`maxEvents` of them. With `days: 1` it shows only today, each event large: a birthday with a cake
+and the age they turn, another event with its time. On a day without any it says so ("No one has
+a birthday today" when every integration is one of birthdays).
+
+The names `icloud`, `caldav` and `google` still work and mean `icloud-calendar`,
+`caldav-calendar` and `google-calendar`.
 
 `timezone` sets the zone the days are counted in (default the viewer's). `showTime: true` shows
 the time of today's events.
@@ -128,11 +143,14 @@ No blocks: the calendar is drawn by the widget.
               name: Family
               color: zinc
               showName: true
-            - type: icloud
+            - type: icloud-calendar
               username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
               password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
               calendars: [Home, Work]    # optional: all event calendars by default
-            - type: google
+            - type: icloud-birthdays     # the birthdays of your iCloud contacts
+              username: "{{DASHBOARD_VAR_ICLOUD_USERNAME}}"
+              password: "{{DASHBOARD_VAR_ICLOUD_APP_PASSWORD}}"
+            - type: google-calendar
               clientId: "{{DASHBOARD_VAR_GOOGLE_CLIENT_ID}}"
               clientSecret: "{{DASHBOARD_VAR_GOOGLE_CLIENT_SECRET}}"
               refreshToken: "{{DASHBOARD_VAR_GOOGLE_REFRESH_TOKEN}}"

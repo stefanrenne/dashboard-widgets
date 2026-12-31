@@ -1,5 +1,5 @@
 {
- "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list). Google Calendar under /google: the token endpoint, the calendar list and two calendars' events.",
+ "_note": "Calendar sources under one mock name: Sonarr and Radarr calendars (Lidarr and Readarr share /api/v1/calendar), an iCal feed, and a CalDAV account as iCloud answers (principal, calendar home, an event calendar and a reminder list). Google Calendar under /google: the token endpoint, the calendar list and two calendars' events. Birthdays: a CardDAV account as iCloud Contacts answers under /carddav (three contacts: a year, Apple’s omitted year, vCard 4’s --MMDD and only N), and Google Contacts’ People API under /google/v1/people.",
  "routes": {
   "GET /api/v3/calendar": [
    {
@@ -153,6 +153,86 @@
      }
     }
    ]
+  },
+  "PROPFIND /carddav/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/carddav/</href><propstat><prop><current-user-principal><href>/calendar/carddav/5678/principal/</href></current-user-principal></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /carddav/5678/principal/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/carddav/5678/principal/</href><propstat><prop><addressbook-home-set xmlns=\"urn:ietf:params:xml:ns:carddav\"><href xmlns=\"DAV:\">/calendar/carddav/5678/carddavhome/</href></addressbook-home-set></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "PROPFIND /carddav/5678/carddavhome/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/carddav/5678/carddavhome/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/carddav/5678/carddavhome/card/</href><propstat><prop><resourcetype><collection/><A:addressbook xmlns:A=\"urn:ietf:params:xml:ns:carddav\"/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "REPORT /carddav/5678/carddavhome/card/": {
+   "_headers": {
+    "content-type": "application/xml; charset=utf-8"
+   },
+   "_text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<multistatus xmlns=\"DAV:\"><response><href>/calendar/carddav/5678/carddavhome/card/a.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Anna de Vries&#13;\nN:de Vries;Anna;;;&#13;\nBDAY:1990-10-18&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/carddav/5678/carddavhome/card/b.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nFN:Bob&#13;\nitem1.BDAY;X-APPLE-OMIT-YEAR=1604;VALUE=date:1604-10-25&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response><response><href>/calendar/carddav/5678/carddavhome/card/c.vcf</href><propstat><prop><card:address-data xmlns:card=\"urn:ietf:params:xml:ns:carddav\">BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nN:Doe;Jane;;;&#13;\nBDAY:--1101&#13;\nEND:VCARD&#13;\n</card:address-data></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>\n"
+  },
+  "GET /google/v1/people/me/connections": {
+   "connections": [
+    {
+     "resourceName": "people/c1",
+     "names": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "displayName": "Carla Smit"
+      }
+     ],
+     "birthdays": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "date": {
+        "year": 1984,
+        "month": 10,
+        "day": 20
+       }
+      }
+     ]
+    },
+    {
+     "resourceName": "people/c2",
+     "names": [
+      {
+       "metadata": {
+        "primary": true
+       },
+       "displayName": "Dirk"
+      }
+     ],
+     "birthdays": [
+      {
+       "date": {
+        "month": 11,
+        "day": 3
+       }
+      }
+     ]
+    },
+    {
+     "resourceName": "people/c3",
+     "names": [
+      {
+       "displayName": "No Birthday"
+      }
+     ]
+    }
+   ],
+   "totalPeople": 3,
+   "totalItems": 3
   }
  }
 }

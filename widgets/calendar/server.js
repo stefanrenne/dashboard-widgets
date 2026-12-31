@@ -1,6 +1,8 @@
-// Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs), iCal feeds
-// CalDAV accounts (type icloud, or caldav for Nextcloud, Fastmail: their calendars found from the
-// account) and Google Calendar (type google, OAuth with a refresh token), for the month in view (or the agenda's days), as homepage's calendar widget. An
+// Calendar: events from Sonarr, Radarr, Lidarr and Readarr (their calendar APIs), iCal feeds,
+// CalDAV accounts (icloud-calendar, or caldav-calendar for Nextcloud, Fastmail: their calendars
+// found from the account) and Google Calendar (google-calendar, OAuth with a refresh token), and
+// the birthdays of your contacts (icloud-birthdays, carddav-birthdays, google-birthdays), for the
+// month in view (or the agenda's days), as homepage's calendar widget. An
 // integration of an *arr takes the service on the dashboard with that widget (the dashboard fills in
 // its url, key and href) or gives url and key itself. client.js draws the month or the agenda.
 
@@ -30,17 +32,23 @@ export function shownEvents(events, { view, month, maxEvents, zone }) {
 const isoDay = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 
 /** The days to ask for: the month in view with a week around it, or the agenda's days. */
-export function range({ view, previousDays = 0, days = 62, month }, now = new Date()) {
+// startDay/endDay: the days themselves ("YYYY-MM-DD", the end not included), for all-day events;
+// start/end: the moments, for the others. The agenda's days start today in `timezone`.
+export function range({ view, previousDays = 0, days = 62, month, timezone }, now = new Date()) {
   if (view === 'agenda') {
     const back = Math.max(0, Number(previousDays) || 0);
     const ahead = Math.min(400, Math.max(1, Number(days) || 62));
-    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - back * DAY);
-    return { start, end: new Date(start.getTime() + (back + ahead) * DAY) };
+    const first = Date.parse(`${dayIn(now, timezone)}T00:00:00Z`) - back * DAY;
+    const last = first + (back + ahead) * DAY;
+    const at = (t) => { const d = new Date(t); return zoned(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, timezone); };
+    return { start: at(first), end: at(last), startDay: isoDay(new Date(first)), endDay: isoDay(new Date(last)) };
   }
   const m = /^(\d{4})-(\d{2})$/.exec(month ?? '');
   const year = m ? Number(m[1]) : now.getUTCFullYear();
   const mon = m ? Number(m[2]) - 1 : now.getUTCMonth();
-  return { start: new Date(Date.UTC(year, mon, 1) - 7 * DAY), end: new Date(Date.UTC(year, mon + 1, 1) + 7 * DAY) };
+  const start = new Date(Date.UTC(year, mon, 1) - 7 * DAY);
+  const end = new Date(Date.UTC(year, mon + 1, 1) + 7 * DAY);
+  return { start, end, startDay: isoDay(start), endDay: isoDay(end) };
 }
 
 // ---------------------------------------------------------------- iCal (RFC 5545, the common part)
@@ -208,7 +216,7 @@ async function dav(ctx, it, url, method, depth, body) {
     },
     body,
   });
-  if (res.status !== 207 && !res.ok) throw new Error(`${it.name ?? 'CalDAV'} answered ${res.status}`);
+  if (res.status !== 207 && !res.ok) throw new Error(`${it.name ?? (/birthdays/.test(it.type) ? 'CardDAV' : 'CalDAV')} answered ${res.status}`);
   return { xml: await res.text(), url: res.url || String(url) };
 }
 
@@ -240,6 +248,89 @@ const davTime = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '
 const CALENDAR_QUERY = ({ start, end }) => `<?xml version="1.0" encoding="utf-8"?><c:calendar-query ${NS}><d:prop><c:calendar-data/></d:prop>`
   + `<c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${davTime(start)}" end="${davTime(end)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
 const DISCOVERY = 3600_000; // the calendars are looked up again after an hour
+
+// ---------------------------------------------------------------- Google (OAuth 2.0)
+
+// ---------------------------------------------------------------- birthdays (vCard, RFC 6350, the common part)
+
+const ICLOUD_CONTACTS = 'https://contacts.icloud.com';
+const CARD_NS = 'xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"';
+
+/**
+ * A vCard's BDAY to { month, day, year }; year null when it is not known: vCard 4's "--MMDD",
+ * Apple's X-APPLE-OMIT-YEAR (the year it writes instead, 1604) or a year before 1800.
+ */
+export function birthday({ value, params }) {
+  const m = /^(\d{4}|--)-?(\d{2})-?(\d{2})/.exec(value ?? '');
+  if (!m) return null;
+  // a year before 1800 is a stand-in for "not known" (Apple writes 1604, not always with the parameter)
+  const year = m[1] === '--' || params?.['X-APPLE-OMIT-YEAR'] === m[1] || Number(m[1]) < 1800 ? null : Number(m[1]);
+  return { year, month: Number(m[2]), day: Number(m[3]) };
+}
+
+/** The contacts with a birthday in a vCard text: [{ name, year, month, day }]. */
+export function parseBirthdays(text) {
+  const out = [];
+  let cur = null;
+  for (const line of lines(text)) {
+    if (/^BEGIN:VCARD$/i.test(line)) cur = {};
+    else if (/^END:VCARD$/i.test(line)) {
+      const name = cur?.fn || cur?.n;
+      if (cur?.bday && name) out.push({ name, ...cur.bday });
+      cur = null;
+    } else if (cur) {
+      const p = property(line.replace(/^item\d+\./i, ''));
+      const text = (v) => v.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ').trim();
+      if (p.name === 'FN') cur.fn = text(p.value);
+      else if (p.name === 'N') cur.n = p.value.split(';').slice(0, 2).reverse().map(text).filter(Boolean).join(' ');
+      else if (p.name === 'BDAY') cur.bday = birthday(p);
+    }
+  }
+  return out;
+}
+
+/**
+ * The birthdays on the days from `startDay` to `endDay` (not included): { date: "YYYY-MM-DD",
+ * name, age } (age null when the year is not known). Feb 29 falls on Feb 28 in other years.
+ */
+export function birthdaysIn(people, startDay, endDay) {
+  const start = Date.parse(`${startDay}T00:00:00Z`);
+  const end = Date.parse(`${endDay}T00:00:00Z`);
+  const out = [];
+  for (let y = new Date(start).getUTCFullYear(); y <= new Date(end).getUTCFullYear(); y++) {
+    for (const p of people) {
+      const leap = new Date(Date.UTC(y, 1, 29)).getUTCMonth() === 1;
+      const at = Date.UTC(y, p.month - 1, p.month === 2 && p.day === 29 && !leap ? 28 : p.day);
+      if (at < start || at >= end) continue;
+      out.push({ date: new Date(at).toISOString().slice(0, 10), name: p.name, age: p.year && y > p.year ? y - p.year : null });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+}
+
+/** Everyone with a birthday in the account's address books (as a CardDAV client finds them). */
+export async function davBirthdays(ctx, it) {
+  const find = (prop) => `<?xml version="1.0" encoding="utf-8"?><d:propfind ${CARD_NS}><d:prop>${prop}</d:prop></d:propfind>`;
+  const start = await dav(ctx, it, new URL(it.url), 'PROPFIND', 0, find('<d:current-user-principal/>'));
+  const principalHref = hrefIn(xmlElement(start.xml, 'current-user-principal'));
+  const principal = principalHref ? new URL(principalHref, start.url) : new URL(start.url);
+  const homes = await dav(ctx, it, principal, 'PROPFIND', 0, find('<card:addressbook-home-set/>'));
+  const homeHref = hrefIn(xmlElement(homes.xml, 'addressbook-home-set'));
+  const home = homeHref ? new URL(homeHref, homes.url) : principal;
+  const list = await dav(ctx, it, home, 'PROPFIND', 1, find('<d:resourcetype/>'));
+  const books = xmlResponses(list.xml)
+    .filter((r) => xmlElement(xmlElement(r, 'resourcetype'), 'addressbook') !== null)
+    .map((r) => new URL(hrefIn(r), list.url).href);
+  const query = `<?xml version="1.0" encoding="utf-8"?><card:addressbook-query ${CARD_NS}><d:prop><card:address-data>`
+    + '<card:prop name="FN"/><card:prop name="N"/><card:prop name="BDAY"/></card:address-data></d:prop>'
+    + '<card:filter><card:prop-filter name="BDAY"/></card:filter></card:addressbook-query>';
+  const people = [];
+  for (const book of books) {
+    const { xml } = await dav(ctx, it, book, 'REPORT', 1, query);
+    for (const r of xmlResponses(xml)) people.push(...parseBirthdays(xmlText(xmlElement(r, 'address-data') ?? '')));
+  }
+  return people;
+}
 
 // ---------------------------------------------------------------- Google (OAuth 2.0)
 
@@ -285,7 +376,34 @@ async function googleGet(ctx, it, url, what) {
 
 // ---------------------------------------------------------------- integrations
 
-const COLORS = { sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc', caldav: 'sky', icloud: 'sky', google: 'blue' };
+/** Everyone with a birthday in the Google account's contacts (People API). */
+export async function googleBirthdays(ctx, it) {
+  const api = String(it.url ?? 'https://people.googleapis.com').replace(/\/+$/, '');
+  const people = [];
+  let page = null;
+  for (let n = 0; n < 20; n++) {
+    const q = new URLSearchParams({ personFields: 'names,birthdays', pageSize: '1000', ...(page ? { pageToken: page } : {}) });
+    const body = await googleGet(ctx, it, `${api}/v1/people/me/connections?${q}`, 'Google People');
+    for (const p of body.connections ?? []) {
+      const name = p.names?.find((x) => x.metadata?.primary)?.displayName ?? p.names?.[0]?.displayName;
+      const date = p.birthdays?.find((b) => b.date?.month && b.date?.day)?.date;
+      if (!name || !date) continue;
+      people.push({ name, month: date.month, day: date.day, year: date.year && date.year >= 1800 ? date.year : null });
+    }
+    page = body.nextPageToken;
+    if (!page) break;
+  }
+  return people;
+}
+
+const COLORS = {
+  sonarr: 'teal', radarr: 'amber', lidarr: 'green', readarr: 'rose', ical: 'zinc',
+  'caldav-calendar': 'sky', 'icloud-calendar': 'sky', 'google-calendar': 'blue',
+  'icloud-birthdays': 'pink', 'carddav-birthdays': 'pink', 'google-birthdays': 'pink',
+};
+// the names before 0.8.0
+const RENAMED = { icloud: 'icloud-calendar', caldav: 'caldav-calendar', google: 'google-calendar' };
+const BIRTHDAYS_READ = 3600_000; // the contacts are read again after an hour
 
 async function arr(ctx, it, version, path, { start, end }, extra) {
   const url = new URL(`${String(it.url).replace(/\/+$/, '')}/api/${version}/${path}`);
@@ -332,7 +450,7 @@ const SOURCES = {
     if (!res.ok) throw new Error(`${it.name ?? 'ical'} answered ${res.status}`);
     return icalEvents(await res.text(), r, it.showName && it.name ? it.name : null);
   },
-  async google(ctx, it, r) {
+  async 'google-calendar'(ctx, it, r) {
     const api = String(it.url ?? 'https://www.googleapis.com').replace(/\/+$/, '');
     const key = `google calendars ${it.clientId} ${String(it.refreshToken ?? '').slice(-8)}`;
     let found = ctx.cache?.get(key);
@@ -376,7 +494,7 @@ const SOURCES = {
       throw err;
     }
   },
-  async caldav(ctx, it, r) {
+  async 'caldav-calendar'(ctx, it, r) {
     if (!it.username || !it.password) throw new Error(`${it.name ?? 'CalDAV'}: needs username and password`);
     const key = `caldav ${it.url} ${it.username}`;
     let found = ctx.cache?.get(key);
@@ -399,29 +517,57 @@ const SOURCES = {
       throw err;
     }
   },
+  async 'carddav-birthdays'(ctx, it, r) {
+    if (!it.username || !it.password) throw new Error(`${it.name ?? 'CardDAV'}: needs username and password`);
+    return birthdays(ctx, it, r, `birthdays ${it.url} ${it.username}`, () => davBirthdays(ctx, it));
+  },
+  async 'google-birthdays'(ctx, it, r) {
+    return birthdays(ctx, it, r, `birthdays google ${it.clientId} ${String(it.refreshToken ?? '').slice(-8)}`, () => googleBirthdays(ctx, it));
+  },
 };
+
+/** The birthdays in the range as all-day events, the contacts kept for an hour. */
+async function birthdays(ctx, it, r, key, read) {
+  let found = ctx.cache?.get(key);
+  if (!found || found.until <= Date.now()) {
+    found = { people: await read(), until: Date.now() + BIRTHDAYS_READ };
+    ctx.cache?.set(key, found);
+  }
+  return birthdaysIn(found.people, r.startDay, r.endDay).map((b) => ({
+    date: `${b.date}T00:00:00.000Z`, allDay: true, title: b.name, birthday: true, age: b.age,
+    ...(b.age ? { detailKey: 'turnsAge', detailVars: { age: b.age } } : {}),
+  }));
+}
+
+const TYPES = ['sonarr', 'radarr', 'lidarr', 'readarr', 'ical', 'icloud-calendar', 'caldav-calendar', 'google-calendar', 'icloud-birthdays', 'carddav-birthdays', 'google-birthdays'];
 
 export default {
   async fetch(ctx) {
     const o = ctx.options;
     const r = range({ ...o, month: ctx.params?.month });
+    // the agenda's days are the time zone's: its sources are asked for a day more on each side,
+    // what falls outside is left out below (the month has a week around it already)
+    const asked = o.view === 'agenda' ? { ...r, start: new Date(r.start.getTime() - DAY), end: new Date(r.end.getTime() + DAY) } : r;
     let integrations = o.integrations ?? [];
     if (typeof integrations === 'string') integrations = JSON.parse(integrations);
     const events = [];
     const failed = [];
     await Promise.all(integrations.map(async (it, i) => {
-      // icloud is CalDAV at iCloud; caldav without a url went there too (0.23.0) and still does
       // homepage's form puts showName and unmonitored under params; a key on the integration wins
       if (it?.params && typeof it.params === 'object') it = { ...it.params, ...it };
-      if (it?.type === 'icloud' || it?.type === 'caldav') it = { ...it, url: it.url ?? ICLOUD };
-      const source = SOURCES[it?.type === 'icloud' ? 'caldav' : it?.type];
+      if (RENAMED[it?.type]) it = { ...it, type: RENAMED[it.type] };
+      // icloud-* is CalDAV or CardDAV at iCloud; caldav-calendar without a url went there too (0.23.0) and still does
+      if (it?.type === 'icloud-calendar' || it?.type === 'caldav-calendar') it = { ...it, url: it.url ?? ICLOUD };
+      if (it?.type === 'icloud-birthdays') it = { ...it, url: it.url ?? ICLOUD_CONTACTS };
+      const source = SOURCES[{ 'icloud-calendar': 'caldav-calendar', 'icloud-birthdays': 'carddav-birthdays' }[it?.type] ?? it?.type];
       try {
-        if (!source) throw new Error(`integrations[${i}]: type must be sonarr, radarr, lidarr, readarr, ical, icloud, caldav or google`);
-        if (!it.url && it.type !== 'google') throw new Error(`integrations[${i}]: needs a ${it.type} service on the dashboard, or url`);
-        for (const e of await source(ctx, it, r)) {
+        if (!source) throw new Error(`integrations[${i}]: type must be ${TYPES.join(', ')}`);
+        if (!it.url && !it.type.startsWith('google-')) throw new Error(`integrations[${i}]: needs ${it.type.endsWith('-birthdays') ? 'url' : `a ${it.type} service on the dashboard, or url`}`);
+        for (const e of await source(ctx, it, asked)) {
           const at = Date.parse(e.date);
           // Radarr returns a movie when any of its dates falls in the range; keep the dates that do
-          if (!Number.isFinite(at) || at < r.start.getTime() || at >= r.end.getTime()) continue;
+          // (an all-day event by its day, the others by the moment)
+          if (!Number.isFinite(at) || (e.allDay ? e.date.slice(0, 10) < r.startDay || e.date.slice(0, 10) >= r.endDay : at < r.start.getTime() || at >= r.end.getTime())) continue;
           events.push({ ...e, date: new Date(at).toISOString(), color: e.color ?? it.color ?? COLORS[it.type], source: e.source ?? it.name ?? it.service_name ?? it.type });
         }
       } catch (err) {
@@ -444,6 +590,9 @@ export default {
         maxEvents,
         showTime: o.showTime === true,
         dimDone: o.dimDone === true,
+        days: view === 'agenda' ? Math.min(400, Math.max(1, Number(o.days) || 62)) : null,
+        // every integration is one of birthdays: the agenda of one day says no one has a birthday
+        birthdaysOnly: integrations.length > 0 && integrations.every((it) => String(it?.type).endsWith('-birthdays')),
         timezone: o.timezone ?? null,
         previousDays: Math.max(0, Number(o.previousDays) || 0),
         events,

@@ -2,7 +2,7 @@ id: calendar
 name: Calendar
 version: 0.8.0
 apiVersion: 2
-description: A month or an agenda with releases from Sonarr, Radarr, Lidarr and Readarr and events from iCal feeds, CalDAV accounts such as iCloud and Google Calendar (homepage's calendar widget).
+description: A month or an agenda with releases from Sonarr, Radarr, Lidarr and Readarr, events from iCal feeds, CalDAV accounts such as iCloud and Google Calendar, and your contacts' birthdays (homepage's calendar widget).
 refresh: 5m
 params: [month]   # the month the viewer pages to (YYYY-MM)
 options:
@@ -12,28 +12,28 @@ options:
   showTime: { type: boolean, default: false } # the time of today's events
   dimDone: { type: boolean, default: false }  # dim the items an *arr has a file of already
   previousDays: { type: number, default: 0 }  # agenda: also the events of this many days ago
-  days: { type: number, default: 62 }         # agenda: the days ahead it lists (at most 400)
+  days: { type: number, default: 62 }         # agenda: the days ahead it lists (at most 400); 1 shows today large
   timezone: { type: string }                  # e.g. Europe/Amsterdam; default the viewer's
   integrations:              # where the events come from: a list, each entry one source
     type: list
     secret: true
     services: true           # an *arr entry with only its type takes the service on the dashboard with that widget
     items:                   # the keys of an entry (for the docs page)
-      type: { type: enum, values: [sonarr, radarr, lidarr, readarr, ical, icloud, caldav, google], required: true }   # the source
+      type: { type: enum, values: [sonarr, radarr, lidarr, readarr, ical, icloud-calendar, caldav-calendar, google-calendar, icloud-birthdays, carddav-birthdays, google-birthdays], required: true }   # the source; `icloud`, `caldav` and `google` still mean the `-calendar` ones
       provider: { type: string }        # a provider in settings.yaml `providers` that fills the keys this entry leaves out (`username` and `password`)
       service_name: { type: string }    # `sonarr`, `radarr`, `lidarr`, `readarr`: the service on this dashboard whose url and key it takes, when several have that widget; default the only one
       service_group: { type: string }   # with `service_name`: its group, when two services have that name
-      url: { type: url }                # an \*arr of no service on this dashboard; `ical`: the feed; `caldav`: the server
+      url: { type: url }                # an \*arr of no service on this dashboard; `ical`: the feed; `caldav-calendar`, `carddav-birthdays`: the server
       key: { type: string, secret: true }   # an \*arr with `url`: its API key
-      username: { type: string, secret: true }   # `icloud`: your Apple ID; `caldav`: the account
-      password: { type: string, secret: true }   # `icloud`: an app-specific password; `caldav`: the account's
-      clientId: { type: string, secret: true }   # `google`: your OAuth client's ID
-      clientSecret: { type: string, secret: true }   # `google`: your OAuth client's secret
-      refreshToken: { type: string, secret: true }   # `google`: the refresh token from the OAuth 2.0 Playground
-      calendars: { type: list }         # `icloud`, `caldav`, `google`: only these calendars (by name); default all (`google`: those ticked)
+      username: { type: string, secret: true }   # `icloud-calendar`, `icloud-birthdays`: your Apple ID; `caldav-calendar`, `carddav-birthdays`: the account
+      password: { type: string, secret: true }   # `icloud-calendar`, `icloud-birthdays`: an app-specific password; `caldav-calendar`, `carddav-birthdays`: the account's
+      clientId: { type: string, secret: true }   # `google-calendar`, `google-birthdays`: your OAuth client's ID
+      clientSecret: { type: string, secret: true }   # `google-calendar`, `google-birthdays`: your OAuth client's secret
+      refreshToken: { type: string, secret: true }   # `google-calendar`, `google-birthdays`: the refresh token from the OAuth 2.0 Playground
+      calendars: { type: list }         # `icloud-calendar`, `caldav-calendar`, `google-calendar`: only these calendars (by name); default all (`google-calendar`: those ticked)
       name: { type: string }            # the source's name, in errors and before titles with `showName`
-      color: { type: string }           # a colour name (teal, amber, ...) or #rrggbb; default per type, or the calendar's own
-      showName: { type: boolean, default: false }   # `ical`: the name before each title; `icloud`, `caldav`, `google`: the calendar's
+      color: { type: string }           # a colour name (teal, amber, ...) or #rrggbb; default per type (birthdays pink), or the calendar's own
+      showName: { type: boolean, default: false }   # `ical`: the name before each title; `icloud-calendar`, `caldav-calendar`, `google-calendar`: the calendar's
       baseUrl: { type: url }            # `sonarr`, `radarr`: items link to this address; default the service's `href`
       unmonitored: { type: boolean, default: false }   # an \*arr: unmonitored items too
 docsImages:                 # more images on the docs page: the README example with these options

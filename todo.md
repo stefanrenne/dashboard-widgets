@@ -9,9 +9,8 @@ The dashboard keeps its own list: `../dashboard/todo.md`.
   1. Sign-In and Security, with App-Specific Passwords in view;
   2. the dialog that names the new app-specific password;
   3. the dialog that shows it (the password blurred).
-  Put them in `widgets/calendar/docs/` and `widgets/contacts/docs/` and link them at steps 2 to 4
-  of both READMEs (the same steps).
-- [ ] **`calendar`, `contacts`: Google screenshots**, on a test Google account (the owner uses no Google): the Google Cloud console
+  Put them in `widgets/calendar/docs/` and link them at steps 2 to 4 of its README.
+- [ ] **`calendar`: Google screenshots**, on a test Google account (the owner uses no Google): the Google Cloud console
   (enable the APIs, Audience > Publish app, Create client with the Playground's redirect URI) and
   the OAuth 2.0 Playground (own credentials, the scopes, the refresh token blurred).
 - [ ] **`tailscale`: screenshots of the OAuth client** in the admin console (Settings > OAuth

@@ -5,16 +5,23 @@ Changes to the widget collection. Each widget also has its own `version` in its 
 ## [Unreleased]
 
 ### Added
+- `calendar`: birthdays of your contacts as integrations: `icloud-birthdays` (iCloud Contacts),
+  `carddav-birthdays` (another CardDAV server) and `google-birthdays` (Google Contacts, the same
+  OAuth client as Google Calendar). A birthday is an all-day event with a cake and the age they
+  turn. `view: agenda` with `days: 1` shows only today, each event large.
 - `calendar`: an *arr integration needs only its type (needs the dashboard's next release):
   `- type: sonarr` takes the Sonarr service on the dashboard, its url and key; `service_name`
   picks one of several. Items link to the service's `href` when `baseUrl` is not set.
-- `calendar`, `contacts`: an `integrations` entry takes `provider: <name>` (needs the
-  dashboard's next release), so one Apple ID in settings.yaml `providers` serves every card
-  (`- type: icloud` with `provider: icloud`).
-- `calendar`, `contacts`: their docs pages describe every key of an `integrations` entry in a
-  table of their own; `calendar`'s page shows `view: agenda` in an image too.
+- `calendar`: an `integrations` entry takes `provider: <name>` (needs the dashboard's next
+  release), so one Apple ID in settings.yaml `providers` serves every card and integration
+  (`- type: icloud-calendar` with `provider: icloud`).
+- `calendar`: its docs page describes every key of an `integrations` entry in a table of its
+  own, and shows `view: agenda` in an image too.
 
 ### Changed
+- `calendar`: the integration types `icloud`, `caldav` and `google` are now `icloud-calendar`,
+  `caldav-calendar` and `google-calendar`; the old names still work. The agenda counts its days
+  in `timezone`.
 - `calendar`: items an *arr already has a file of are no longer dimmed; `dimDone: true` dims
   them again.
 - `calendar`: the filter attribute `eventsToday` becomes `events`, the number of events the card
@@ -22,6 +29,11 @@ Changes to the widget collection. Each widget also has its own `version` in its 
   `widget.eventsToday` names `widget.events` now (`filter: widget.events > 0` hides an empty card).
 - `calendar`: `showName` and `unmonitored` go on the integration itself (`- type: ical`,
   `showName: true`), no longer under `params`; homepage's `params: { showName: true }` still works.
+
+### Removed
+- `contacts`: its birthdays are `calendar` integrations now. A `contacts` card becomes a
+  `calendar` with `view: agenda`, `days` and `maxEvents` (for `maxItems`), and an integration
+  `icloud-birthdays`, `carddav-birthdays` or `google-birthdays` (for `icloud`, `carddav`, `google`).
 
 ## [0.26.0] - 2026-12-29
 
